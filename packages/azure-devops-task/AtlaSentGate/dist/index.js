@@ -111,13 +111,17 @@ var require_brace_expansion = __commonJS({
     var concatMap = require_concat_map();
     var balanced = require_balanced_match();
     module2.exports = expandTop;
-    var escSlash = "\0SLASH" + Math.random() + "\0";
-    var escOpen = "\0OPEN" + Math.random() + "\0";
-    var escClose = "\0CLOSE" + Math.random() + "\0";
-    var escComma = "\0COMMA" + Math.random() + "\0";
-    var escPeriod = "\0PERIOD" + Math.random() + "\0";
+    var escSlash = "\0SLASH" + Math.random().toFixed(16) + "\0";
+    var escOpen = "\0OPEN" + Math.random().toFixed(16) + "\0";
+    var escClose = "\0CLOSE" + Math.random().toFixed(16) + "\0";
+    var escComma = "\0COMMA" + Math.random().toFixed(16) + "\0";
+    var escPeriod = "\0PERIOD" + Math.random().toFixed(16) + "\0";
     var EXPANSION_MAX = 1e5;
     var EXPANSION_MAX_LENGTH = 4e6;
+    var EXPANSION_MAX_DEPTH = 1e3;
+    var EXPANSION_MAX_REWRITES = 1e3;
+    var EXPANSION_MAX_STEPS = 2e7;
+    var CALL_STEPS = 16;
     function numeric(str2) {
       return parseInt(str2, 10) == str2 ? parseInt(str2, 10) : str2.charCodeAt(0);
     }
@@ -127,36 +131,120 @@ var require_brace_expansion = __commonJS({
     function unescapeBraces(str2) {
       return str2.split(escSlash).join("\\").split(escOpen).join("{").split(escClose).join("}").split(escComma).join(",").split(escPeriod).join(".");
     }
-    function parseCommaParts(str2) {
-      if (!str2)
-        return [""];
-      var parts = [];
-      var m = balanced("{", "}", str2);
-      if (!m)
-        return str2.split(",");
-      var pre = m.pre;
-      var body = m.body;
-      var post = m.post;
-      var p = pre.split(",");
-      p[p.length - 1] += "{" + body + "}";
-      var postParts = parseCommaParts(post);
-      if (post.length) {
-        p[p.length - 1] += postParts.shift();
-        p.push.apply(p, postParts);
+    function pushAll(target, items) {
+      for (var i = 0; i < items.length; i++) {
+        target.push(items[i]);
       }
-      parts.push.apply(parts, p);
-      return parts;
+    }
+    function balancedWithBudget(str2, masked, budget) {
+      if (budget.remaining < 0) {
+        return void 0;
+      }
+      var r = balanced.range("{", "}", masked);
+      var unmatched = r !== void 0 && masked.indexOf("{") < r[0];
+      budget.remaining -= r && !unmatched ? r[1] + 1 : str2.length;
+      if (!r || budget.remaining < 0) {
+        return void 0;
+      }
+      return {
+        end: r[1],
+        pre: str2.slice(0, r[0]),
+        body: str2.slice(r[0] + 1, r[1]),
+        post: str2.slice(r[1] + 1),
+        unmatched
+      };
+    }
+    function maskUnmatchedOpens(masked, budget) {
+      budget.remaining -= masked.length;
+      var open = [];
+      for (var i = 0; i < masked.length; i++) {
+        var c = masked.charCodeAt(i);
+        if (c === 123) {
+          open.push(i);
+        } else if (c === 125 && open.length) {
+          open.pop();
+        }
+      }
+      var out = "";
+      var last = 0;
+      for (var j = 0; j < open.length; j++) {
+        out += masked.slice(last, open[j]) + "\0";
+        last = open[j] + 1;
+      }
+      return out + masked.slice(last);
+    }
+    function commaSetFollows(str2, budget) {
+      budget.remaining -= str2.length;
+      if (budget.remaining < 0) {
+        return false;
+      }
+      var close = false;
+      for (var i = str2.length - 1; i >= 0; i--) {
+        var c = str2.charCodeAt(i);
+        if (c === 125) {
+          close = true;
+        } else if (c === 10 || c === 13 || c === 8232 || c === 8233) {
+          close = false;
+        } else if (c === 44 && close && str2.charCodeAt(i + 1) !== 44) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function parseCommaParts(str2, budget) {
+      var parts = [];
+      var carry = "";
+      for (; ; ) {
+        var m = balancedWithBudget(str2, str2, budget);
+        if (budget.remaining < 0) {
+          return void 0;
+        }
+        if (!m) {
+          var tail = str2.split(",");
+          tail[0] = carry + tail[0];
+          pushAll(parts, tail);
+          return parts;
+        }
+        var pre = m.pre;
+        var body = m.body;
+        var post = m.post;
+        var p = pre.split(",");
+        p[0] = carry + p[0];
+        p[p.length - 1] += "{" + body + "}";
+        if (!post.length) {
+          pushAll(parts, p);
+          return parts;
+        }
+        carry = p.pop();
+        pushAll(parts, p);
+        str2 = post;
+      }
+    }
+    function bound(value, fallback) {
+      return value == null || isNaN(value) ? fallback : value;
     }
     function expandTop(str2, options) {
       if (!str2)
         return [];
       options = options || {};
-      var max = options.max == null ? EXPANSION_MAX : options.max;
-      var maxLength = options.maxLength == null ? EXPANSION_MAX_LENGTH : options.maxLength;
+      var max = bound(options.max, EXPANSION_MAX);
+      var maxLength = bound(options.maxLength, EXPANSION_MAX_LENGTH);
+      var maxDepth = bound(options.maxDepth, EXPANSION_MAX_DEPTH);
+      var maxRewrites = bound(options.maxRewrites, EXPANSION_MAX_REWRITES);
+      var maxSteps = bound(options.maxSteps, EXPANSION_MAX_STEPS);
       if (str2.substr(0, 2) === "{}") {
         str2 = "\\{\\}" + str2.substr(2);
       }
-      return expand(escapeBraces(str2), max, maxLength, true).map(unescapeBraces);
+      return expand(
+        escapeBraces(str2),
+        max,
+        maxLength,
+        maxDepth,
+        0,
+        maxRewrites,
+        { remaining: maxSteps },
+        true
+      ).map(unescapeBraces);
     }
     function embrace(str2) {
       return "{" + str2 + "}";
@@ -170,26 +258,34 @@ var require_brace_expansion = __commonJS({
     function gte(i, y) {
       return i >= y;
     }
-    function combine(acc, base2, pre, values, max, maxLength, dropEmpties, outBase) {
+    function combine(acc, base2, pre, values, max, maxLength, dropEmpties, outBase, budget) {
       var out = [];
       var length = 0;
-      for (var a = 0; a < acc.length; a++) {
-        for (var v = 0; v < values.length; v++) {
-          if (out.length >= max)
-            return out;
-          var expansion = acc[a] + pre + values[v];
-          if (dropEmpties && expansion.length === base2[a])
-            continue;
-          if (length + expansion.length > maxLength)
-            return out;
-          out.push(expansion);
-          outBase.push(base2[a]);
-          length += expansion.length;
+      var nonEmpty;
+      outer:
+        for (var a = 0; a < acc.length; a++) {
+          var prefix = acc[a] + pre;
+          var vs = values;
+          if (dropEmpties && prefix.length === base2[a]) {
+            if (!nonEmpty)
+              nonEmpty = values.filter(Boolean);
+            vs = nonEmpty;
+          }
+          for (var v = 0; v < vs.length; v++) {
+            if (out.length >= max)
+              break outer;
+            var expansion = prefix + vs[v];
+            if (length + expansion.length > maxLength)
+              break outer;
+            out.push(expansion);
+            outBase.push(base2[a]);
+            length += expansion.length;
+          }
         }
-      }
+      budget.remaining -= out.length;
       return out;
     }
-    function expandSequence(body, isAlphaSequence, max, maxLength) {
+    function expandSequence(body, isAlphaSequence, max, maxLength, budget) {
       var n = body.split(/\.\./);
       var N = [];
       if (n[0] === void 0 || n[1] === void 0) {
@@ -206,8 +302,13 @@ var require_brace_expansion = __commonJS({
         test = gte;
       }
       var pad = n.some(isPadded);
+      var cost = pad ? width : 1;
       var length = 0;
       for (var i = x; test(i, y) && N.length < max; i += incr) {
+        budget.remaining -= cost;
+        if (budget.remaining < 0) {
+          return void 0;
+        }
         var c;
         if (isAlphaSequence) {
           c = String.fromCharCode(i);
@@ -235,28 +336,74 @@ var require_brace_expansion = __commonJS({
       }
       return N;
     }
-    function expand(str2, max, maxLength, isTop) {
+    function expand(str2, max, maxLength, maxDepth, depth, maxRewrites, budget, isTop) {
+      budget.remaining -= CALL_STEPS;
+      if (depth > maxDepth) {
+        return [str2];
+      }
       var acc = [""];
       var accBase = [0];
+      var rewrites = 0;
       var dropEmpties = false;
       var firstGroup = true;
+      var masked = str2;
       var nextBase;
       for (; ; ) {
-        var m = balanced("{", "}", str2);
+        var m = balancedWithBudget(str2, masked, budget);
         if (!m) {
-          return combine(acc, accBase, str2, [""], max, maxLength, dropEmpties, []);
+          return combine(
+            acc,
+            accBase,
+            str2,
+            [""],
+            max,
+            maxLength,
+            dropEmpties,
+            [],
+            budget
+          );
+        }
+        if (m.unmatched) {
+          masked = maskUnmatchedOpens(masked, budget);
         }
         var pre = m.pre;
+        var literal = function() {
+          return combine(
+            acc,
+            accBase,
+            pre + "{" + m.body + "}" + m.post,
+            [""],
+            max,
+            maxLength,
+            dropEmpties,
+            [],
+            budget
+          );
+        };
         if (/\$$/.test(pre)) {
-          return combine(acc, accBase, str2, [""], max, maxLength, dropEmpties, []);
+          return combine(
+            acc,
+            accBase,
+            str2,
+            [""],
+            max,
+            maxLength,
+            dropEmpties,
+            [],
+            budget
+          );
         }
         var isNumericSequence = /^-?\d+\.\.-?\d+(?:\.\.-?\d+)?$/.test(m.body);
-        var isAlphaSequence = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(m.body);
+        var isAlphaSequence = /^[a-zA-Z]\.\.[a-zA-Z](?:\.\.-?\d+)?$/.test(
+          m.body
+        );
         var isSequence = isNumericSequence || isAlphaSequence;
         var isOptions = m.body.indexOf(",") >= 0;
         if (!isSequence && !isOptions) {
-          if (m.post.match(/,(?!,).*\}/)) {
+          if (rewrites < maxRewrites && commaSetFollows(m.post, budget)) {
+            rewrites++;
             str2 = m.pre + "{" + m.body + escClose + m.post;
+            masked = masked.slice(0, m.end) + escClose + masked.slice(m.end + 1);
             isTop = true;
             firstGroup = true;
             dropEmpties = false;
@@ -266,16 +413,7 @@ var require_brace_expansion = __commonJS({
             }
             continue;
           }
-          return combine(
-            acc,
-            accBase,
-            pre + "{" + m.body + "}" + m.post,
-            [""],
-            max,
-            maxLength,
-            dropEmpties,
-            []
-          );
+          return literal();
         }
         if (firstGroup) {
           dropEmpties = isTop && !isSequence;
@@ -283,14 +421,38 @@ var require_brace_expansion = __commonJS({
         }
         var values;
         if (isSequence) {
-          values = expandSequence(m.body, isAlphaSequence, max, maxLength);
+          values = expandSequence(
+            m.body,
+            isAlphaSequence,
+            max,
+            maxLength,
+            budget
+          );
+          if (!values) {
+            return literal();
+          }
         } else {
-          var n = parseCommaParts(m.body);
+          var n = parseCommaParts(m.body, budget);
+          if (!n) {
+            return literal();
+          }
           if (n.length === 1 && n[0] !== void 0) {
-            n = expand(n[0], max, maxLength, false).map(embrace);
+            n = expand(
+              n[0],
+              max,
+              maxLength,
+              maxDepth,
+              depth + 1,
+              maxRewrites,
+              budget,
+              false
+            ).map(embrace);
+            if (budget.remaining < 0) {
+              return literal();
+            }
             if (n.length === 1) {
               nextBase = [];
-              acc = combine(
+              var single = combine(
                 acc,
                 accBase,
                 pre + n[0],
@@ -298,12 +460,18 @@ var require_brace_expansion = __commonJS({
                 max,
                 maxLength,
                 dropEmpties && !m.post.length,
-                nextBase
+                nextBase,
+                budget
               );
+              if (budget.remaining < 0) {
+                return literal();
+              }
+              acc = single;
               accBase = nextBase;
               if (!m.post.length)
                 break;
               str2 = m.post;
+              masked = masked.slice(m.end + 1);
               continue;
             }
           }
@@ -317,7 +485,19 @@ var require_brace_expansion = __commonJS({
           var valuesLength = 0;
           outer:
             for (var j = 0; j < n.length; j++) {
-              var expanded = expand(n[j], max, maxLength, false);
+              var expanded = expand(
+                n[j],
+                max,
+                maxLength,
+                maxDepth,
+                depth + 1,
+                maxRewrites,
+                budget,
+                false
+              );
+              if (budget.remaining < 0) {
+                return literal();
+              }
               for (var k = 0; k < expanded.length; k++) {
                 var v = expanded[k];
                 if (dropsEmpties && !v)
@@ -331,7 +511,7 @@ var require_brace_expansion = __commonJS({
             }
         }
         nextBase = [];
-        acc = combine(
+        var next = combine(
           acc,
           accBase,
           pre,
@@ -339,12 +519,18 @@ var require_brace_expansion = __commonJS({
           max,
           maxLength,
           dropEmpties && !m.post.length,
-          nextBase
+          nextBase,
+          budget
         );
+        if (budget.remaining < 0) {
+          return literal();
+        }
+        acc = next;
         accBase = nextBase;
         if (!m.post.length)
           break;
         str2 = m.post;
+        masked = masked.slice(m.end + 1);
       }
       return acc;
     }
