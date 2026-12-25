@@ -38,7 +38,7 @@ Keep the gate and the deploy in the same job. A permit works once, and the gate 
 
 | Input | Default | What it is |
 |---|---|---|
-| `url` | Required | Your AtlaSent address |
+| `url` | Required | Your AtlaSent address. It must be `https` |
 | `key` | Required | An API key for this repository. Keep it in a secret |
 | `environment` | `production` | Where this deploys |
 | `plan-sha256` | None | The SHA-256 of the reviewed deployment plan, when the job applies a saved plan |
@@ -56,4 +56,4 @@ Keep the gate and the deploy in the same job. A permit works once, and the gate 
 
 It checks the request, not what your deploy step then does. AtlaSent can't see that step. If you deploy a saved plan or an artifact, check its digest just before you use it.
 
-It needs Node.js 18 or later on the runner, which GitHub's own runners have.
+It needs Node.js 20 or later on the runner, which GitHub's own runners have.

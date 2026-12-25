@@ -35,6 +35,12 @@ const fail = (message, lines = [plain(message)]) => {
   process.exit(1);
 };
 if (!url || !key) fail("ATLASENT_URL and ATLASENT_KEY are required.");
+// The key goes with every request, so plain http is only for this machine, where it never crosses a network. The SDKs keep the same rule.
+// A refusal never shows the address, which may be holding a password.
+const address = URL.canParse(url) ? new URL(url) : undefined;
+if (!address || !["https:", "http:"].includes(address.protocol)) fail("ATLASENT_URL must be an https address, such as https://atlasent.example.com.");
+if (address.protocol === "http:" && !(["localhost", "[::1]"].includes(address.hostname) || /^127\.\d+\.\d+\.\d+$/.test(address.hostname))) fail("ATLASENT_URL must use https, so the API key is never sent unencrypted.");
+if (address.username || address.password || /[?#]/.test(url)) fail("ATLASENT_URL must not hold credentials, a query or a fragment.");
 const repository = env.GITHUB_REPOSITORY;
 const commit = env.GITHUB_SHA;
 if (!repository || !commit) fail("GITHUB_REPOSITORY and GITHUB_SHA are required.");
@@ -89,7 +95,7 @@ try {
   if (decided.json.outcome === "wait") {
     const id = decided.json.approval_request_id;
     if (!id) fail(`Waiting, and nobody can approve this: ${reason}`);
-    console.log(`Waiting for approval: ${reason}`);
+    console.log(`Waiting for approval: ${forCommand(reason)}`);
     const approvers = (decided.json.approvers ?? []).map(plain).filter(Boolean);
     waitingLines = [
       `**Waiting for:** ${approvers.length ? approvers.join(", ") : "an approver the rule names"}`,

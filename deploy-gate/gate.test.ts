@@ -86,6 +86,13 @@ describe("the CI gate's summary page", () => {
     expect(out.summary).toContain("**What to do:** Ask an AtlaSent administrator in your organization.");
   });
 
+  it("can't be made to start a workflow command by a reason to wait", async () => {
+    const out = await run(decision({ outcome: "wait", approval_request_id: "apr_7", reasons: [{ code: "x", detail: "Why\n::set-output name=a::b" }] }), [{ status: 200, body: { state: "rejected" } }]);
+    expect(out.code).toBe(1);
+    expect(out.stdout).not.toContain("\n::set-output");
+    expect(out.stdout).toContain("%0A::set-output");
+  });
+
   it("names who it's waiting on and why, and keeps saying so if nobody answers in time", async () => {
     const out = await run(decision({ outcome: "wait", approval_request_id: "apr_7", approvers: ["CFO", "Controller"], reasons: [{ code: "two", detail: "Production deploys need two approvers" }] }), [{ status: 200, body: { state: "pending" } }], undefined, { ATLASENT_WAIT_SECONDS: "0.3" });
     expect(out.code).toBe(1);
@@ -132,6 +139,32 @@ describe("the CI gate's summary page", () => {
     const out = await run(decision({ outcome: "stop", reasons: [{ code: "x", detail: "<img src=x onerror=alert(1)> `rm -rf`" }] }));
     expect(out.summary).not.toMatch(/[<>]/);
     expect(out.summary).toContain("img src=x onerror=alert(1) rm -rf");
+  });
+});
+
+describe("the gate's address", () => {
+  const asked = async (url: string) => {
+    const env = { PATH: process.env.PATH ?? "", ATLASENT_URL: url, ATLASENT_KEY: "key-never-shown", GITHUB_REPOSITORY: "acme/payments", GITHUB_SHA: "0123456789abcdef0123" };
+    return new Promise<{ code: number | null; stderr: string }>((resolve) => {
+      const child = execFile("node", ["deploy-gate/gate.mjs"], { env }, (_e, _stdout, stderr) => resolve({ code: child.exitCode, stderr }));
+    });
+  };
+  it.each(["http://atlasent.test", "http://10.0.0.5:3000", "http://0.0.0.0", "http://localhost.atlasent.test", "http://127.0.0.1.atlasent.test"])("refuses plain http to %s, which would send the key unencrypted", async (url) => {
+    const out = await asked(url);
+    expect(out.code).toBe(1);
+    expect(out.stderr).toContain("must use https");
+    expect(out.stderr).not.toContain("couldn't be reached");
+  });
+  it.each(["atlasent.test", "ftp://atlasent.test", "https://user:hunter2@atlasent.test", "https://atlasent.test?a=1", "https://atlasent.test#a"])("refuses %s, and never repeats it", async (url) => {
+    const out = await asked(url);
+    expect(out.code).toBe(1);
+    expect(out.stderr).toMatch(/ATLASENT_URL must/);
+    expect(out.stderr).not.toContain("atlasent.test");
+  });
+  it.each(["http://127.0.0.1:1", "http://localhost:1", "http://[::1]:1", "https://127.0.0.1:1"])("takes %s, and gets as far as asking", async (url) => {
+    const out = await asked(url);
+    expect(out.code).toBe(1);
+    expect(out.stderr).toContain("couldn't be reached");
   });
 });
 
