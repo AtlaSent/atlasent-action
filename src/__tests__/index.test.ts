@@ -197,6 +197,8 @@ afterEach(() => {
   // Clean up temp file.
   try { fs.unlinkSync(outputFile); } catch { /* ignore */ }
 
+  // Since Vitest 3, restoreAllMocks only restores spies; module mocks need resetting too.
+  vi.resetAllMocks();
   vi.restoreAllMocks();
 });
 
