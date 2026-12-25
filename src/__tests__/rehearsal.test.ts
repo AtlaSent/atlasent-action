@@ -353,7 +353,7 @@ function verifyCalls(): Array<{ config: EnforceConfig; decision: Decision }> {
 
 /** Replace the n-th (1-based) verify call's answer; every other call keeps the fake runtime's. */
 function onVerifyCall(n: number, answer: (cfg: EnforceConfig, decision: Decision) => Promise<unknown>): void {
-  const defaultVerify = mockVerifyPermit.getMockImplementation()!;
+  const defaultVerify = mockVerifyPermit.getMockImplementation() as (cfg: EnforceConfig, decision: Decision) => Promise<unknown>;
   mockVerifyPermit.mockImplementation(async (cfg: EnforceConfig, decision: Decision) => {
     if (mockVerifyPermit.mock.calls.length === n) return answer(cfg, decision);
     return defaultVerify(cfg, decision);
@@ -850,7 +850,7 @@ describe("rehearsal mode: errors stop the run and fail the step", () => {
   });
 
   it("a later mint failure (case 5 verify) → remaining cases not run, step fails", async () => {
-    const defaultMint = mockMint.getMockImplementation()!;
+    const defaultMint = mockMint.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
     // Mint order: case 2 evaluate, the claim, then the third mint is case 5's verify.
     mockMint.mockImplementation(async (...a: unknown[]) => {
       if (mintCount === 2) throw new WorkloadIdentityError("broker rejected this job (HTTP 403)");
@@ -867,7 +867,7 @@ describe("rehearsal mode: errors stop the run and fail the step", () => {
   });
 
   it("a claim identity naming a different actor → never claimed, step fails", async () => {
-    const defaultMint = mockMint.getMockImplementation()!;
+    const defaultMint = mockMint.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
     mockMint.mockImplementation(async (...a: unknown[]) => {
       if (mintCount === 1) {
         mintCount++;
