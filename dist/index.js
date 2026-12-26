@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -637,11 +641,11 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-var src_exports = {};
-__export(src_exports, {
+var index_exports = {};
+__export(index_exports, {
   run: () => run
 });
-module.exports = __toCommonJS(src_exports);
+module.exports = __toCommonJS(index_exports);
 var import_enforce16 = __toESM(require_dist());
 var import_enforce17 = __toESM(require_dist());
 
@@ -652,6 +656,7 @@ var GateInfraError = class extends Error {
     this.statusCode = statusCode;
     this.name = "GateInfraError";
   }
+  statusCode;
 };
 
 // src/v21.ts
@@ -989,15 +994,13 @@ function responseDetail(body) {
   try {
     const parsed = JSON.parse(body);
     const message = parsed["message"] ?? parsed["error_description"] ?? parsed["error"];
-    if (typeof message === "string" && message.trim())
-      return message.trim().slice(0, 300);
+    if (typeof message === "string" && message.trim()) return message.trim().slice(0, 300);
   } catch {
   }
   return body.trim().slice(0, 300) || "empty response";
 }
 function isMissingBrokerMintScope(status, body) {
-  if (status !== 403)
-    return false;
+  if (status !== 403) return false;
   try {
     const parsed = JSON.parse(body);
     return parsed["error"] === "insufficient_scope" && typeof parsed["message"] === "string" && parsed["message"].includes("idp_broker:mint");
@@ -1053,8 +1056,7 @@ async function requestGithubOidcToken(deps, audience = GITHUB_ACTIONS_OIDC_AUDIE
   return token;
 }
 function isIdentitySource(value) {
-  if (!value || typeof value !== "object")
-    return false;
+  if (!value || typeof value !== "object") return false;
   const source = value;
   return source["issuer"] === "https://token.actions.githubusercontent.com" && typeof source["repository"] === "string" && typeof source["repository_id"] === "string" && typeof source["ref"] === "string" && typeof source["sha"] === "string" && typeof source["workflow_ref"] === "string" && typeof source["actor"] === "string" && typeof source["actor_id"] === "string" && typeof source["run_id"] === "string" && typeof source["run_attempt"] === "string" && typeof source["environment"] === "string";
 }
@@ -1122,10 +1124,8 @@ function normalizeArtifactDigest(value) {
 }
 async function mintSupplyChainAssertion(args, deps = {}) {
   const digest = normalizeArtifactDigest(args.artifactDigest);
-  if (!digest)
-    throw new WorkloadIdentityError("artifact-digest must be sha256:<64 hex> to mint a supply_chain assertion");
-  if (!args.resourceId.trim())
-    throw new WorkloadIdentityError("target-id is required to mint a supply_chain assertion");
+  if (!digest) throw new WorkloadIdentityError("artifact-digest must be sha256:<64 hex> to mint a supply_chain assertion");
+  if (!args.resourceId.trim()) throw new WorkloadIdentityError("target-id is required to mint a supply_chain assertion");
   const resolved = { fetchImpl: deps.fetchImpl ?? fetch, env: deps.env ?? process.env, mask: deps.mask };
   const idToken = await requestGithubOidcToken(resolved, SUPPLY_CHAIN_OIDC_AUDIENCE);
   const apiUrl = args.apiUrl.replace(/\/+$/, "");
@@ -1254,14 +1254,10 @@ async function emitBatchEvidence(decisions, items, cfg, log = console) {
   for (let i = 0; i < decisions.length; i++) {
     const d = decisions[i];
     const item = items[i];
-    if (!d || !item)
-      continue;
-    if (d.decision !== "allow")
-      continue;
-    if (d.verified !== true)
-      continue;
-    if (!d.permitToken || !d.id)
-      continue;
+    if (!d || !item) continue;
+    if (d.decision !== "allow") continue;
+    if (d.verified !== true) continue;
+    if (!d.permitToken || !d.id) continue;
     tasks.push(
       emitEvidenceEvent(
         cfg,
@@ -1432,12 +1428,9 @@ async function runPolicySync(opts) {
 }
 function formatSyncDiff(run2) {
   const parts = [];
-  if (run2.policies_added > 0)
-    parts.push(`+${run2.policies_added} added`);
-  if (run2.policies_updated > 0)
-    parts.push(`~${run2.policies_updated} updated`);
-  if (run2.policies_removed > 0)
-    parts.push(`-${run2.policies_removed} removed`);
+  if (run2.policies_added > 0) parts.push(`+${run2.policies_added} added`);
+  if (run2.policies_updated > 0) parts.push(`~${run2.policies_updated} updated`);
+  if (run2.policies_removed > 0) parts.push(`-${run2.policies_removed} removed`);
   return parts.length > 0 ? parts.join(", ") : "no changes";
 }
 
@@ -1454,10 +1447,8 @@ var SEVERITY_RANK = {
   blocker: 5
 };
 async function runGovernanceAgents(opts) {
-  if (!opts.apiKey)
-    throw new Error("apiKey is required");
-  if (!opts.apiUrl)
-    throw new Error("apiUrl is required");
+  if (!opts.apiKey) throw new Error("apiKey is required");
+  if (!opts.apiUrl) throw new Error("apiUrl is required");
   if (!opts.changeId) {
     throw new Error("changeId is required \u2014 set governance-change-id input");
   }
@@ -1552,26 +1543,20 @@ function defaultFs() {
   };
 }
 function autoDiscoverArtifact(slug, workspace, fs_) {
-  if (slug === "migration_review")
-    return discoverMigrationArtifact(workspace, fs_);
-  if (slug === "runtime_contract_drift")
-    return discoverRuntimeContractArtifact(workspace, fs_);
+  if (slug === "migration_review") return discoverMigrationArtifact(workspace, fs_);
+  if (slug === "runtime_contract_drift") return discoverRuntimeContractArtifact(workspace, fs_);
   return null;
 }
 function discoverMigrationArtifact(workspace, fs_) {
   const files = [];
   for (const dir of MIGRATION_DIRS) {
     const abs = path2.resolve(workspace, dir);
-    if (!fs_.existsSync(abs))
-      continue;
-    if (!fs_.statSync(abs).isDirectory())
-      continue;
+    if (!fs_.existsSync(abs)) continue;
+    if (!fs_.statSync(abs).isDirectory()) continue;
     for (const entry of fs_.readdirSync(abs)) {
-      if (!entry.endsWith(".sql"))
-        continue;
+      if (!entry.endsWith(".sql")) continue;
       const full = path2.join(abs, entry);
-      if (!fs_.statSync(full).isFile())
-        continue;
+      if (!fs_.statSync(full).isFile()) continue;
       files.push({
         path: path2.relative(workspace, full),
         content: fs_.readFileSync(full, "utf-8")
@@ -1582,8 +1567,7 @@ function discoverMigrationArtifact(workspace, fs_) {
 }
 function discoverRuntimeContractArtifact(workspace, fs_) {
   const openapiPath = ["openapi.yaml", "openapi-v1.yaml", "openapi.yml"].map((p) => path2.resolve(workspace, p)).find((p) => fs_.existsSync(p));
-  if (!openapiPath)
-    return null;
+  if (!openapiPath) return null;
   const openapi = parseOpenApiPaths(fs_.readFileSync(openapiPath, "utf-8"));
   const routesDir = path2.resolve(workspace, "supabase/functions");
   const routes = fs_.existsSync(routesDir) ? discoverRuntimeRoutes(routesDir, fs_) : [];
@@ -1609,8 +1593,7 @@ function parseOpenApiPaths(yaml) {
   for (const raw of lines) {
     const line = raw.replace(/\s+$/, "");
     if (!inPaths) {
-      if (/^paths:\s*$/.test(line))
-        inPaths = true;
+      if (/^paths:\s*$/.test(line)) inPaths = true;
       continue;
     }
     if (/^[A-Za-z]/.test(line)) {
@@ -1623,8 +1606,7 @@ function parseOpenApiPaths(yaml) {
     }
     const pathMatch = /^  (\/[\w/{}.-]+):/.exec(line);
     if (pathMatch) {
-      if (currentPath)
-        out.push(currentPath);
+      if (currentPath) out.push(currentPath);
       currentPath = { path: pathMatch[1], methods: [] };
       continue;
     }
@@ -1633,18 +1615,15 @@ function parseOpenApiPaths(yaml) {
       currentPath.methods.push(methodMatch[1].toLowerCase());
     }
   }
-  if (currentPath)
-    out.push(currentPath);
+  if (currentPath) out.push(currentPath);
   return out;
 }
 function discoverRuntimeRoutes(routesDir, fs_) {
   const routes = [];
   for (const entry of fs_.readdirSync(routesDir)) {
-    if (!entry.startsWith("v1-"))
-      continue;
+    if (!entry.startsWith("v1-")) continue;
     const dir = path2.join(routesDir, entry);
-    if (!fs_.statSync(dir).isDirectory())
-      continue;
+    if (!fs_.statSync(dir).isDirectory()) continue;
     const inferredPath = "/" + entry.replace(/-/g, "/").replace(/^\//, "");
     routes.push({
       path: inferredPath,
@@ -1683,10 +1662,8 @@ function hashArtifact(artifact) {
   return "sha256:" + (0, import_node_crypto2.createHash)("sha256").update(canonical).digest("hex");
 }
 function canonicalJson(value) {
-  if (value === null || typeof value !== "object")
-    return JSON.stringify(value);
-  if (Array.isArray(value))
-    return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
   const keys = Object.keys(value).sort();
   return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
 }
@@ -1715,8 +1692,7 @@ function renderStepSummary(result) {
     lines.push(
       `Status: **${e.status}** \u2014 findings: **${e.findings_count}** \u2014 highest: **${e.highest_severity ?? "\u2014"}**`
     );
-    if (e.summary)
-      lines.push(`> ${e.summary}`);
+    if (e.summary) lines.push(`> ${e.summary}`);
     lines.push("");
     const own = result.findings.filter((f) => f.agent_slug === e.agent_slug);
     if (own.length === 0) {
@@ -1865,10 +1841,8 @@ async function registerAndVerify(inputs, fetchFn = globalThis.fetch) {
   return { candidateId: registered.candidateId, runtime, deploy };
 }
 function summarizeOutcome(o) {
-  if (o.status === "passed")
-    return { ok: true, level: "passed" };
-  if (o.status === "partial")
-    return { ok: true, level: "warned" };
+  if (o.status === "passed") return { ok: true, level: "passed" };
+  if (o.status === "partial") return { ok: true, level: "warned" };
   return { ok: false, level: "failed" };
 }
 
@@ -2033,8 +2007,7 @@ async function callPostDeployEvidenceBundle(args, log, timeoutMs = 3e4) {
 
 // src/executionPayloadHash.ts
 function normalizeExecutionPayloadHash(digest) {
-  if (!digest)
-    return digest;
+  if (!digest) return digest;
   const colonIndex = digest.indexOf(":");
   const stripped = colonIndex === -1 ? digest : digest.slice(colonIndex + 1);
   return /^[0-9a-f]{64}$/i.test(stripped) ? stripped.toLowerCase() : digest;
@@ -2042,8 +2015,7 @@ function normalizeExecutionPayloadHash(digest) {
 
 // src/changePlan.ts
 function buildMandatoryChangePlan(actionType, revision, artifactDigest) {
-  if (!MANDATORY_CHANGE_CONTROL_ACTIONS.has(actionType))
-    return void 0;
+  if (!MANDATORY_CHANGE_CONTROL_ACTIONS.has(actionType)) return void 0;
   const operation = actionType.split(".").pop() || actionType;
   return {
     operation,
@@ -2083,12 +2055,9 @@ function parseRehearsalRequestId(raw) {
 }
 var CLIENT_SIDE_VERIFY_CODES = /* @__PURE__ */ new Set(["MISSING_BINDING", "MISSING_PERMIT"]);
 function runtimeVerifyRefusal(err) {
-  if (!(err instanceof import_enforce9.EnforceError) || err.phase !== "verify-permit")
-    return null;
-  if (err.verifyErrorCode && CLIENT_SIDE_VERIFY_CODES.has(err.verifyErrorCode))
-    return null;
-  if (err.outcome === void 0 && err.verifyErrorCode === void 0)
-    return null;
+  if (!(err instanceof import_enforce9.EnforceError) || err.phase !== "verify-permit") return null;
+  if (err.verifyErrorCode && CLIENT_SIDE_VERIFY_CODES.has(err.verifyErrorCode)) return null;
+  if (err.outcome === void 0 && err.verifyErrorCode === void 0) return null;
   return { outcome: err.outcome, code: err.verifyErrorCode };
 }
 function isApprovableHold(d) {
@@ -2105,10 +2074,8 @@ function notRun(caseId, requestId = null) {
   return { case_id: caseId, status: "not_run", decision: null, deny_code: null, request_id: requestId };
 }
 function describeError(err) {
-  if (err instanceof WorkloadIdentityError)
-    return `workload identity mint failed: ${err.message}`;
-  if (err instanceof import_enforce9.EnforceError)
-    return `AtlaSent ${err.phase} call failed: ${err.message}`;
+  if (err instanceof WorkloadIdentityError) return `workload identity mint failed: ${err.message}`;
+  if (err instanceof import_enforce9.EnforceError) return `AtlaSent ${err.phase} call failed: ${err.message}`;
   return err instanceof Error ? err.message : String(err);
 }
 async function runRehearsal(args, deps) {
@@ -2203,10 +2170,8 @@ async function runCases(args, deps, record) {
   });
   const evaluateCase = async (config) => {
     const d = await (0, import_enforce9.evaluate)(config);
-    if (d.permitToken)
-      deps.mask(d.permitToken);
-    if (d.proofHash)
-      deps.mask(d.proofHash);
+    if (d.permitToken) deps.mask(d.permitToken);
+    if (d.proofHash) deps.mask(d.proofHash);
     return d;
   };
   const verifyCase = async (decision, presentedTarget, purpose) => {
@@ -2230,8 +2195,7 @@ async function runCases(args, deps, record) {
       return { verified: r.verified === true, outcome: r.outcome, code: r.verifyErrorCode };
     } catch (err) {
       const refusal = runtimeVerifyRefusal(err);
-      if (refusal)
-        return { verified: false, ...refusal };
+      if (refusal) return { verified: false, ...refusal };
       throw err;
     }
   };
@@ -2306,8 +2270,7 @@ async function runCases(args, deps, record) {
     }
     throw err;
   }
-  if (resolution.permitToken)
-    deps.mask(resolution.permitToken);
+  if (resolution.permitToken) deps.mask(resolution.permitToken);
   const claimDecision = resolution.reEvaluationDecision ?? null;
   const claimed = (resolution.status === "approved" || resolution.status === "approved_awaiting_claim") && claimDecision === "allow" && !!resolution.permitToken && !!resolution.executionHashExpected;
   const approvalFields = {
@@ -2388,13 +2351,11 @@ async function runCases(args, deps, record) {
   });
 }
 function cell(value) {
-  if (value === null || value === void 0 || value === "")
-    return "\u2014";
+  if (value === null || value === void 0 || value === "") return "\u2014";
   return `\`${value.replace(/[`|\r\n]/g, " ").slice(0, 120)}\``;
 }
 function verifyCell(outcome, code) {
-  if (outcome === void 0 && code === void 0)
-    return "\u2014";
+  if (outcome === void 0 && code === void 0) return "\u2014";
   return [outcome, code].filter((v) => v !== void 0 && v !== "").map((v) => cell(v)).join(" / ");
 }
 function renderRehearsalStepSummary(report, meta) {
@@ -2482,10 +2443,8 @@ function ghHeaders(token) {
 }
 async function resolvePrNumber(opts) {
   const explicit = typeof opts.prNumber === "number" ? opts.prNumber : typeof opts.prNumber === "string" && /^\d+$/.test(opts.prNumber.trim()) ? parseInt(opts.prNumber.trim(), 10) : null;
-  if (explicit && explicit > 0)
-    return explicit;
-  if (!opts.sha)
-    return null;
+  if (explicit && explicit > 0) return explicit;
+  if (!opts.sha) return null;
   const url = `${opts.apiBase}/repos/${opts.repository}/commits/${opts.sha}/pulls`;
   try {
     const res = await opts.fetchImpl(url, { headers: ghHeaders(opts.token) });
@@ -2496,8 +2455,7 @@ async function resolvePrNumber(opts) {
       return null;
     }
     const pulls = await res.json();
-    if (!Array.isArray(pulls) || pulls.length === 0)
-      return null;
+    if (!Array.isArray(pulls) || pulls.length === 0) return null;
     const merged = pulls.find((p) => p.state === "closed") ?? pulls[0];
     return typeof merged.number === "number" ? merged.number : null;
   } catch (err) {
@@ -2527,11 +2485,9 @@ async function fetchAllReviews(opts) {
       );
       return null;
     }
-    if (!Array.isArray(batch) || batch.length === 0)
-      break;
+    if (!Array.isArray(batch) || batch.length === 0) break;
     reviews.push(...batch);
-    if (batch.length < PER_PAGE)
-      break;
+    if (batch.length < PER_PAGE) break;
   }
   return reviews;
 }
@@ -2541,8 +2497,7 @@ function countApprovals(reviews) {
   for (const r of reviews) {
     const login2 = r.user?.login;
     const state = (r.state ?? "").toUpperCase();
-    if (!login2 || !STATEFUL.has(state))
-      continue;
+    if (!login2 || !STATEFUL.has(state)) continue;
     latestByUser.set(login2, state);
   }
   const approving = [...latestByUser.entries()].filter(([, state]) => state === "APPROVED").map(([login2]) => login2).sort();
@@ -2600,8 +2555,7 @@ async function resolveApprovals(options) {
 // src/stepSummary.ts
 var DEFAULT_CONSOLE = "https://console.atlasent.io";
 function truncHash(h) {
-  if (!h)
-    return void 0;
+  if (!h) return void 0;
   return h.length > 24 ? `${h.slice(0, 24)}\u2026` : h;
 }
 function buildGateStepSummary(input) {
@@ -2627,15 +2581,12 @@ function buildGateStepSummary(input) {
   lines.push("");
   lines.push(`| Field | Value |`, `|---|---|`);
   lines.push(`| Decision | \`${input.outcome}\` |`);
-  if (!isAllow && input.reason)
-    lines.push(`| Reason | ${input.reason} |`);
-  if (!isAllow && input.denyCode)
-    lines.push(`| Deny code | \`${input.denyCode}\` |`);
+  if (!isAllow && input.reason) lines.push(`| Reason | ${input.reason} |`);
+  if (!isAllow && input.denyCode) lines.push(`| Deny code | \`${input.denyCode}\` |`);
   lines.push(`| Action | \`${input.action}\` |`);
   lines.push(`| Actor | \`${input.actor}\` |`);
   lines.push(`| Environment | \`${input.environment}\` |`);
-  if (input.targetId)
-    lines.push(`| Target | \`${input.targetId}\` |`);
+  if (input.targetId) lines.push(`| Target | \`${input.targetId}\` |`);
   if (typeof input.riskScore === "number") {
     const cls = input.riskClass ? ` (${input.riskClass})` : "";
     lines.push(`| Risk score | ${input.riskScore}${cls} |`);
@@ -2648,10 +2599,8 @@ function buildGateStepSummary(input) {
   const hasEvidence = !!(evalId || audit || isAllow && input.permitIssued);
   if (hasEvidence) {
     lines.push("### Evidence", "");
-    if (evalId)
-      lines.push(`- **Evaluation ID:** \`${evalId}\``);
-    if (audit)
-      lines.push(`- **Audit chain hash:** \`${audit}\``);
+    if (evalId) lines.push(`- **Evaluation ID:** \`${evalId}\``);
+    if (audit) lines.push(`- **Audit chain hash:** \`${audit}\``);
     if (isAllow && input.permitIssued) {
       const verifiedNote = input.verified ? `issued and **verified**${input.verifyOutcome ? ` (${input.verifyOutcome})` : ""}` : "issued";
       lines.push(`- **Permit:** ${verifiedNote} \u2713`);
@@ -2666,12 +2615,9 @@ function buildGateStepSummary(input) {
     const steps = (r.how_to ?? []).filter((s) => typeof s === "string" && s.length > 0);
     if (r.summary || steps.length > 0) {
       lines.push("### How to fix", "");
-      if (r.summary)
-        lines.push(r.summary, "");
-      for (const step of steps)
-        lines.push(`- ${step}`);
-      if (r.docs)
-        lines.push("", `See [deny-code reference](${r.docs}).`);
+      if (r.summary) lines.push(r.summary, "");
+      for (const step of steps) lines.push(`- ${step}`);
+      if (r.docs) lines.push("", `See [deny-code reference](${r.docs}).`);
       lines.push("");
     }
   }
@@ -2743,8 +2689,7 @@ function buildDeployReadback(result, exp) {
     canonical_plan_digest: str(plan?.["canonical_plan_digest"]) ?? str(auth?.["canonical_plan_digest"])
   };
   const done = (verdict, reason) => ({ ...record, verdict, reason });
-  if (!result || !response)
-    return done("incomplete", "no runtime response");
+  if (!result || !response) return done("incomplete", "no runtime response");
   if (exp.deployJobResult !== "success") {
     if (result.state === "failed" || result.state === "unknown") {
       return done("failed", `deploy job ${exp.deployJobResult}; runtime recorded ${result.state}`);
@@ -2762,20 +2707,15 @@ function buildDeployReadback(result, exp) {
   }
   const disagreements = [];
   const check = (name, actual, expected) => {
-    if (expected === void 0 || expected === "")
-      return;
-    if (actual === null)
-      disagreements.push(`${name} absent from evidence`);
-    else if (actual.toLowerCase() !== expected.toLowerCase())
-      disagreements.push(`${name} ${actual} != expected ${expected}`);
+    if (expected === void 0 || expected === "") return;
+    if (actual === null) disagreements.push(`${name} absent from evidence`);
+    else if (actual.toLowerCase() !== expected.toLowerCase()) disagreements.push(`${name} ${actual} != expected ${expected}`);
   };
   if (!revision || !currentness) {
     return done("incomplete", "the runtime returned no observed revision or artifact-currentness record, so the deployed artifact cannot be tied to the plan");
   }
-  if (record.deployment_state !== "success")
-    disagreements.push(`native deployment state ${record.deployment_state ?? "absent"}`);
-  if (currentness["matches_verified_plan"] !== true)
-    disagreements.push("artifact does not match the verified plan");
+  if (record.deployment_state !== "success") disagreements.push(`native deployment state ${record.deployment_state ?? "absent"}`);
+  if (currentness["matches_verified_plan"] !== true) disagreements.push("artifact does not match the verified plan");
   const revisionDeployment = str(revision["deployment_id"]);
   if (record.deployment_id === null || revisionDeployment === null) {
     disagreements.push("the native status or the observed revision names no deployment");
@@ -2793,8 +2733,7 @@ function buildDeployReadback(result, exp) {
   check("base_sha", record.base_sha, exp.baseSha);
   check("evaluation_id", record.evaluation_id, exp.evaluationId);
   check("permit_token_hash", record.permit_token_hash, exp.permitHash);
-  if (disagreements.length)
-    return done("mismatch", disagreements.join("; "));
+  if (disagreements.length) return done("mismatch", disagreements.join("; "));
   const unchecked = [
     exp.evaluationId ? null : "evaluation_id",
     exp.permitHash ? null : "permit_token_hash",
@@ -2833,10 +2772,8 @@ var fs3 = __toESM(require("fs"));
 var import_enforce11 = __toESM(require_dist());
 var GITHUB_API_DEFAULT = "https://api.github.com";
 function canonicalize(value) {
-  if (value === null || typeof value !== "object")
-    return JSON.stringify(value);
-  if (Array.isArray(value))
-    return `[${value.map(canonicalize).join(",")}]`;
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
   const obj2 = value;
   const keys = Object.keys(obj2).sort();
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalize(obj2[k])}`).join(",")}}`;
@@ -2868,8 +2805,7 @@ function resolveBaseHead(args) {
   if (args.overrideBase && args.overrideHead) {
     return { ...empty, base_sha: args.overrideBase, head_sha: args.overrideHead };
   }
-  if (!args.eventPath)
-    return empty;
+  if (!args.eventPath) return empty;
   let payload;
   try {
     payload = JSON.parse(readFile(args.eventPath));
@@ -3001,8 +2937,7 @@ async function fetchCheckRuns(args) {
         error: err instanceof Error ? err.message : String(err)
       };
     }
-    if (batch.length === 0)
-      break;
+    if (batch.length === 0) break;
     for (const c of batch) {
       checks.push({
         name: c.name,
@@ -3011,8 +2946,7 @@ async function fetchCheckRuns(args) {
         html_url: c.html_url ?? null
       });
     }
-    if (batch.length < CHECK_RUNS_PER_PAGE)
-      break;
+    if (batch.length < CHECK_RUNS_PER_PAGE) break;
   }
   return {
     ok: true,
@@ -3209,10 +3143,8 @@ function buildManagementDecisionBrief(result) {
       );
     }
   }
-  for (const item of blocking)
-    nextActions.push(item.precise_question);
-  for (const item of reviewItems)
-    nextActions.push(item.precise_question);
+  for (const item of blocking) nextActions.push(item.precise_question);
+  for (const item of reviewItems) nextActions.push(item.precise_question);
   if (nextActions.length === 0) {
     nextActions.push(
       "Review this advisory brief, then use the separate AtlaSent evaluate/permit gate before execution."
@@ -3263,8 +3195,7 @@ function buildManagementDecisionBrief(result) {
   };
 }
 function findingLine(label, finding) {
-  if (!finding)
-    return `| ${label} | _not reported_ |`;
+  if (!finding) return `| ${label} | _not reported_ |`;
   if (finding.determination === "unavailable") {
     return `| ${label} | \u26AA Unknown \u2014 ${finding.unavailable_reason ?? "no reason given"} |`;
   }
@@ -3340,17 +3271,14 @@ function renderChangeBriefStepSummary(result) {
   const nonBlockingMissing = brief.missing_evidence.filter((m) => !m.blocking);
   if (blockingMissing.length > 0) {
     lines.push("", "### \u26D4 Blocking evidence missing", "");
-    for (const m of blockingMissing)
-      lines.push(`- **${m.kind}**: ${m.precise_question}`);
+    for (const m of blockingMissing) lines.push(`- **${m.kind}**: ${m.precise_question}`);
   }
   if (nonBlockingMissing.length > 0) {
     lines.push("", "### What needs review", "");
-    for (const m of nonBlockingMissing)
-      lines.push(`- **${m.kind}**: ${m.precise_question}`);
+    for (const m of nonBlockingMissing) lines.push(`- **${m.kind}**: ${m.precise_question}`);
   }
   lines.push("", "### Recommended next actions", "");
-  for (const action of management.next_actions)
-    lines.push(`- ${action}`);
+  for (const action of management.next_actions) lines.push(`- ${action}`);
   lines.push(
     "",
     "### Impact",
@@ -3463,8 +3391,7 @@ async function attestSoloOperator(args, deps = {}) {
     try {
       const parsed2 = JSON.parse(responseText);
       const message = parsed2["error"] ?? parsed2["message"];
-      if (typeof message === "string" && message.trim())
-        detail = message.trim().slice(0, 300);
+      if (typeof message === "string" && message.trim()) detail = message.trim().slice(0, 300);
     } catch {
     }
     throw new SoloOperatorAttestError(
@@ -3532,8 +3459,7 @@ async function mintGithubApprovalArtifacts(args, deps = {}) {
     try {
       const parsed2 = JSON.parse(responseText);
       const message = parsed2["message"] ?? parsed2["error"];
-      if (typeof message === "string" && message.trim())
-        detail = message.trim().slice(0, 300);
+      if (typeof message === "string" && message.trim()) detail = message.trim().slice(0, 300);
     } catch {
     }
     throw new GithubApprovalMintError(
@@ -4095,16 +4021,11 @@ function summarize(findings) {
   let absent = 0;
   let notApplicable = 0;
   for (const f of findings) {
-    if (f.status === "present" || f.status === "absent")
-      observed++;
-    else if (f.status === "unknown")
-      notObservable++;
-    else if (f.status === "not_applicable")
-      notApplicable++;
-    if (f.status === "present")
-      present++;
-    if (f.status === "absent")
-      absent++;
+    if (f.status === "present" || f.status === "absent") observed++;
+    else if (f.status === "unknown") notObservable++;
+    else if (f.status === "not_applicable") notApplicable++;
+    if (f.status === "present") present++;
+    if (f.status === "absent") absent++;
   }
   return {
     findings,
@@ -4164,8 +4085,7 @@ var ChangeCheckInputError = class extends Error {
 };
 function parseChangeCheckCount(raw) {
   const value = (raw ?? "").trim();
-  if (value === "")
-    return CHANGE_CHECK_DEFAULT_COUNT;
+  if (value === "") return CHANGE_CHECK_DEFAULT_COUNT;
   if (!/^\d+$/.test(value)) {
     throw new ChangeCheckInputError(
       `change-check-count must be a whole number from 1 to ${CHANGE_CHECK_MAX_COUNT}; got "${value.slice(0, 40)}".`
@@ -4189,8 +4109,7 @@ function short(sha) {
   return typeof sha === "string" ? sha.slice(0, 7) : "unknown";
 }
 function when(iso) {
-  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso))
-    return "an unknown time";
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso)) return "an unknown time";
   return iso.slice(0, 10) + " " + iso.slice(11, 16) + " UTC";
 }
 function plural(n, word) {
@@ -4200,12 +4119,10 @@ function reviewSummary(items, author, headSha) {
   const reviews = items.filter((r) => r && r.user && typeof r.state === "string");
   const latest = /* @__PURE__ */ new Map();
   for (const r of reviews) {
-    if (r.state === "PENDING")
-      continue;
+    if (r.state === "PENDING") continue;
     const key = login(r.user);
     const prev = latest.get(key);
-    if (r.state === "COMMENTED" && prev && prev.state !== "COMMENTED")
-      continue;
+    if (r.state === "COMMENTED" && prev && prev.state !== "COMMENTED") continue;
     latest.set(key, r);
   }
   const humans = [...latest.values()].filter((r) => !isBot(r.user) && login(r.user) !== author);
@@ -4308,12 +4225,9 @@ async function ghGet(url, token, fetchImpl) {
   if (res.status === 429 || res.status === 403 && (remaining === "0" || header(res, "retry-after") !== null)) {
     return { ok: false, status: res.status, reason: "rate_limited", message };
   }
-  if (res.status === 401)
-    return { ok: false, status: 401, reason: "unauthorized", message };
-  if (res.status === 403)
-    return { ok: false, status: 403, reason: "forbidden", message };
-  if (res.status === 404)
-    return { ok: false, status: 404, reason: "not_found", message };
+  if (res.status === 401) return { ok: false, status: 401, reason: "unauthorized", message };
+  if (res.status === 403) return { ok: false, status: 403, reason: "forbidden", message };
+  if (res.status === 404) return { ok: false, status: 404, reason: "not_found", message };
   return { ok: false, status: res.status, reason: "http_error", message };
 }
 var PERMISSION_FOR = {
@@ -4358,40 +4272,33 @@ function unknownFrom(scope, what, failure, extra = {}) {
 }
 function formatDuration(seconds) {
   const s = Math.abs(Math.round(seconds));
-  if (s < 60)
-    return "under a minute";
+  if (s < 60) return "under a minute";
   const minutes = Math.floor(s / 60);
-  if (minutes < 60)
-    return `${minutes} min`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const remMin = minutes % 60;
-  if (hours < 48)
-    return remMin ? `${hours} h ${remMin} min` : `${hours} h`;
+  if (hours < 48) return remMin ? `${hours} h ${remMin} min` : `${hours} h`;
   const days = Math.floor(hours / 24);
   const remH = hours % 24;
   return remH ? `${days} d ${remH} h` : `${days} d`;
 }
 function isoMillis(iso) {
-  if (typeof iso !== "string")
-    return null;
+  if (typeof iso !== "string") return null;
   const t = Date.parse(iso);
   return Number.isFinite(t) ? t : null;
 }
 function approvalToDeploy(lastApproval, deployedAt) {
-  if (!lastApproval)
-    return { seconds: null, text: "No approval on the final revision to measure from." };
+  if (!lastApproval) return { seconds: null, text: "No approval on the final revision to measure from." };
   const a = isoMillis(lastApproval);
   const d = isoMillis(deployedAt);
-  if (a === null || d === null)
-    return { seconds: null, text: "Deployment time not recorded." };
+  if (a === null || d === null) return { seconds: null, text: "Deployment time not recorded." };
   const seconds = Math.round((d - a) / 1e3);
   return seconds >= 0 ? { seconds, text: `${formatDuration(seconds)} after the last approval on the final revision` } : { seconds, text: `${formatDuration(seconds)} before the last approval on the final revision` };
 }
 var REACHED_STATES = /* @__PURE__ */ new Set(["success", "inactive"]);
 async function fetchEnvironments(base, token, fetchImpl) {
   const res = await ghGet(`${base}/environments?per_page=${ENVIRONMENT_PAGE_SIZE}`, token, fetchImpl);
-  if (!res.ok)
-    return { ok: false, byName: /* @__PURE__ */ new Map(), complete: false, failure: res };
+  if (!res.ok) return { ok: false, byName: /* @__PURE__ */ new Map(), complete: false, failure: res };
   const body = res.body;
   if (!body || !Array.isArray(body.environments)) {
     return {
@@ -4403,8 +4310,7 @@ async function fetchEnvironments(base, token, fetchImpl) {
   }
   const byName = /* @__PURE__ */ new Map();
   for (const e of body.environments) {
-    if (e && typeof e.name === "string")
-      byName.set(e.name.toLowerCase(), e);
+    if (e && typeof e.name === "string") byName.set(e.name.toLowerCase(), e);
   }
   const total = typeof body.total_count === "number" ? body.total_count : body.environments.length;
   return { ok: true, byName, complete: total <= body.environments.length };
@@ -4412,10 +4318,8 @@ async function fetchEnvironments(base, token, fetchImpl) {
 function reviewerName(entry) {
   const e = entry;
   const r = e?.reviewer;
-  if (!r)
-    return "unknown";
-  if (e?.type === "Team")
-    return "team " + String(typeof r.slug === "string" ? r.slug : typeof r.name === "string" ? r.name : "unknown");
+  if (!r) return "unknown";
+  if (e?.type === "Team") return "team " + String(typeof r.slug === "string" ? r.slug : typeof r.name === "string" ? r.name : "unknown");
   return typeof r.login === "string" ? r.login : "unknown";
 }
 function describeEnvironment(name, envs) {
@@ -4462,8 +4366,7 @@ function describeEnvironment(name, envs) {
   let wait = null;
   const other = [];
   for (const r of rules) {
-    if (!r || typeof r.type !== "string")
-      continue;
+    if (!r || typeof r.type !== "string") continue;
     if (r.type === "required_reviewers") {
       required2 = {
         reviewers: Array.isArray(r.reviewers) ? r.reviewers.map(reviewerName) : [],
@@ -4512,8 +4415,7 @@ async function readApproval(ctx, p) {
     }
     reviews.push(...res.body);
     full = res.body.length >= REVIEW_PAGE_SIZE;
-    if (!full)
-      break;
+    if (!full) break;
   }
   if (full) {
     return {
@@ -4527,8 +4429,7 @@ async function readApproval(ctx, p) {
 async function readMergedBy(ctx, number) {
   const res = await ghGet(`${ctx.base}/pulls/${number}`, ctx.token, ctx.fetchImpl);
   const mb = res.ok && res.body && typeof res.body === "object" ? res.body.merged_by : void 0;
-  if (mb && typeof mb.login === "string")
-    return mb.login;
+  if (mb && typeof mb.login === "string") return mb.login;
   const failure = res.ok ? { ...asFailure(res), message: "no merged_by" } : res;
   ctx.unknowns.push(unknownFrom("merged_by", `Who merged #${number}`, failure, { pr_number: number }));
   return null;
@@ -4552,8 +4453,7 @@ async function readLatestStatus(ctx, number, deploymentId) {
   const statuses = res.body.filter((s) => !!s && typeof s.state === "string").sort((a, b) => {
     const ta = String(a.created_at ?? "");
     const tb = String(b.created_at ?? "");
-    if (ta !== tb)
-      return ta < tb ? 1 : -1;
+    if (ta !== tb) return ta < tb ? 1 : -1;
     return (Number(b.id) || 0) - (Number(a.id) || 0);
   });
   const latest = statuses[0];
@@ -4595,8 +4495,7 @@ async function readDeployments(ctx, number, mergeSha, approval) {
   }
   const rows = [];
   for (const d of res.body) {
-    if (!d || typeof d.id !== "number")
-      continue;
+    if (!d || typeof d.id !== "number") continue;
     const createdAt = typeof d.created_at === "string" ? d.created_at : null;
     const status = await readLatestStatus(ctx, number, d.id);
     const timing = approvalToDeploy(approval.last_final_approval_at, createdAt);
@@ -4690,8 +4589,7 @@ async function runChangeCheck(opts) {
     }
     items.push(...res.body);
     selected = selectRecentMerges(items, res.body.length >= SCAN_LIST_SIZE, count);
-    if (!selected.limited)
-      break;
+    if (!selected.limited) break;
   }
   const { branch, prs, limited } = selected ?? { branch: null, prs: [], limited: false };
   log(`AtlaSent Change Check: ${prs.length} recent merge(s)${branch ? ` into ${branch}` : ""} selected.`);
@@ -4724,17 +4622,14 @@ async function runChangeCheck(opts) {
   for (const m of merges) {
     for (const d of m.deployments.items) {
       const key = d.environment.toLowerCase();
-      if (!envNames.has(key))
-        envNames.set(key, d.environment);
+      if (!envNames.has(key)) envNames.set(key, d.environment);
     }
   }
   const environments = [];
   if (envNames.size > 0) {
     const envs = await fetchEnvironments(base, token, fetchImpl);
-    if (!envs.ok && envs.failure)
-      unknowns.push(unknownFrom("environments", "Environment settings", envs.failure));
-    for (const name of envNames.values())
-      environments.push(describeEnvironment(name, envs));
+    if (!envs.ok && envs.failure) unknowns.push(unknownFrom("environments", "Environment settings", envs.failure));
+    for (const name of envNames.values()) environments.push(describeEnvironment(name, envs));
   }
   const envByName = new Map(environments.map((e) => [e.name.toLowerCase(), e]));
   for (const m of merges) {
@@ -4799,20 +4694,17 @@ function summarySentence(r) {
   const into = branch ? ` into ${branch}` : "";
   if (n === 0) {
     const listUnknown = r.unknowns.find((u) => u.scope === "pull_requests" || u.scope === "token" || u.scope === "repository");
-    if (listUnknown)
-      return `Change Check could not read this repository's merged pull requests (${distinctStatuses([listUnknown])}), so nothing was judged.`;
+    if (listUnknown) return `Change Check could not read this repository's merged pull requests (${distinctStatuses([listUnknown])}), so nothing was judged.`;
     return `GitHub shows no pull requests merged${into} in the recently closed pull requests read.`;
   }
   const gaps = c.no_approval + c.approved_earlier;
   let approval;
   if (gaps)
     approval = `${gaps} of the last ${plural(n, "merge")}${into} had no approval on the code that merged` + (c.reviews_unread ? ` (${c.reviews_unread} could not be read)` : "");
-  else if (c.reviews_unread === n)
-    approval = `the reviews on the last ${plural(n, "merge")}${into} could not be read`;
+  else if (c.reviews_unread === n) approval = `the reviews on the last ${plural(n, "merge")}${into} could not be read`;
   else if (c.reviews_unread)
     approval = `none of the last ${plural(n, "merge")}${into} that could be read went in without an approval on the code that merged (${c.reviews_unread} could not be read)`;
-  else
-    approval = `all ${plural(n, "recent merge")}${into} had an approval on the code that merged`;
+  else approval = `all ${plural(n, "recent merge")}${into} had an approval on the code that merged`;
   approval = approval.charAt(0).toUpperCase() + approval.slice(1);
   let deploy;
   const depUnknown = r.unknowns.filter((u) => u.scope === "deployments");
@@ -4821,16 +4713,12 @@ function summarySentence(r) {
   } else if (c.reached_production > 0) {
     const p = c.reached_production;
     deploy = `${p} ${p === 1 ? "was" : "were"} deployed to production`;
-    if (c.production_approval_not_required === p)
-      deploy += ", none through an environment that requires an approval to deploy";
-    else if (c.production_approval_required === p)
-      deploy += ", all through an environment that requires an approval to deploy";
-    else if (c.production_approval_unknown === p)
-      deploy += ", and whether that needed an approval could not be read";
+    if (c.production_approval_not_required === p) deploy += ", none through an environment that requires an approval to deploy";
+    else if (c.production_approval_required === p) deploy += ", all through an environment that requires an approval to deploy";
+    else if (c.production_approval_unknown === p) deploy += ", and whether that needed an approval could not be read";
     else {
       deploy += `, ${c.production_approval_required} through an environment that requires an approval to deploy`;
-      if (c.production_approval_unknown)
-        deploy += ` (${c.production_approval_unknown} could not be checked)`;
+      if (c.production_approval_unknown) deploy += ` (${c.production_approval_unknown} could not be checked)`;
     }
   } else if (c.reached_any_environment > 0) {
     const envs = [...new Set(r.merges.flatMap((m) => m.reached_environments))];
@@ -4842,8 +4730,7 @@ function summarySentence(r) {
   } else {
     deploy = "GitHub records no deployment of any of them";
   }
-  if (c.deployments_unknown > 0 && c.deployments_unknown < n)
-    deploy += `; deployments of ${c.deployments_unknown} could not be read`;
+  if (c.deployments_unknown > 0 && c.deployments_unknown < n) deploy += `; deployments of ${c.deployments_unknown} could not be read`;
   if (c.deployment_status_unknown > 0 && c.reached_any_environment > 0)
     deploy += `; whether deployments of ${c.deployment_status_unknown} succeeded could not be read`;
   return `${approval}; ${deploy}.`;
@@ -4893,8 +4780,7 @@ function buildAttention(r) {
   const n = c.merges;
   const into = r.branch ? ` into ${r.branch}` : "";
   const a = [];
-  if (c.no_approval)
-    a.push(`${c.no_approval} of the last ${plural(n, "merge")}${into} had no approving review visible on GitHub.`);
+  if (c.no_approval) a.push(`${c.no_approval} of the last ${plural(n, "merge")}${into} had no approving review visible on GitHub.`);
   if (c.approved_earlier)
     a.push(
       `${c.approved_earlier} ${c.approved_earlier === 1 ? "was" : "were"} approved only on an earlier revision, so the code that merged had no visible approval.`
@@ -4929,8 +4815,7 @@ function buildRemedies(r) {
   const { no_approval: none, approved_earlier: earlier } = r.counts;
   if (none || earlier) {
     const rules = [];
-    if (none)
-      rules.push("Require a pull request before merging, with Required approvals set to at least 1. GitHub never counts the author's own approval.");
+    if (none) rules.push("Require a pull request before merging, with Required approvals set to at least 1. GitHub never counts the author's own approval.");
     rules.push("Dismiss stale pull request approvals when new commits are pushed, so an approval covers only the revision it was given on.");
     rules.push("Require approval of the most recent reviewable push, so the last person to push cannot be the only approver of their own change.");
     rules.push("Keep the bypass list empty (in a ruleset), or turn on Do not allow bypassing the above settings (in classic branch protection). Otherwise admins can still merge without an approval.");
@@ -4988,8 +4873,7 @@ function buildReport(args) {
 }
 function escapeMarkdownText(text, max = 200) {
   let s = String(text ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
-  if (s.length > max)
-    s = s.slice(0, max - 1) + "\u2026";
+  if (s.length > max) s = s.slice(0, max - 1) + "\u2026";
   s = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   return s.replace(/[\\`*_{}[\]()#+\-!|~@:.]/g, (ch) => "\\" + ch);
 }
@@ -4997,18 +4881,14 @@ function deployedToCell(m) {
   if (m.deployments.status === "unknown") {
     return m.deployments.http_status !== null ? `Unknown (HTTP ${m.deployments.http_status})` : "Unknown";
   }
-  if (m.deployments.status === "none_recorded")
-    return "No GitHub deployment of this commit";
+  if (m.deployments.status === "none_recorded") return "No GitHub deployment of this commit";
   const parts = m.deployments.items.map((d) => {
     const marker = d.production_environment && d.environment.toLowerCase() !== "production" ? " (production)" : "";
     const env = escapeMarkdownText(d.environment, 60) + marker;
-    if (d.statuses_read === "unknown")
-      return `${env}: status unknown${d.statuses_http_status !== null ? ` (HTTP ${d.statuses_http_status})` : ""}`;
-    if (!d.latest_state)
-      return `${env}: no status recorded`;
+    if (d.statuses_read === "unknown") return `${env}: status unknown${d.statuses_http_status !== null ? ` (HTTP ${d.statuses_http_status})` : ""}`;
+    if (!d.latest_state) return `${env}: no status recorded`;
     const state = escapeMarkdownText(d.latest_state, 20);
-    if (d.reached !== "reached")
-      return `${env}: ${state}`;
+    if (d.reached !== "reached") return `${env}: ${state}`;
     const timing = d.approval_to_deploy_seconds !== null ? `, ${escapeMarkdownText(d.approval_to_deploy_text, 120)}` : "";
     return `${env}: ${state}, ${escapeMarkdownText(when(d.created_at), 30)}${timing}`;
   });
@@ -5016,29 +4896,22 @@ function deployedToCell(m) {
 }
 function deployApprovalCell(m) {
   const reached = m.deployments.items.filter((d) => d.reached === "reached");
-  if (m.deployments.status === "unknown")
-    return "Unknown";
-  if (!reached.length)
-    return "\u2014";
+  if (m.deployments.status === "unknown") return "Unknown";
+  if (!reached.length) return "\u2014";
   const byEnv = /* @__PURE__ */ new Map();
-  for (const d of reached)
-    byEnv.set(d.environment, d.environment_requires_approval);
+  for (const d of reached) byEnv.set(d.environment, d.environment_requires_approval);
   return [...byEnv.entries()].map(([env, req]) => `${req === true ? "Yes" : req === false ? "No" : "Unknown"} (${escapeMarkdownText(env, 60)})`).join("<br>");
 }
 function approvalCell(m) {
   let s = APPROVAL_LABELS[m.approval.status];
-  if (m.merged_by_author === true)
-    s += `; merged by its own author (@${escapeMarkdownText(m.author, 60)})`;
-  else if (m.merged_by_author === null)
-    s += "; who merged it is unknown";
+  if (m.merged_by_author === true) s += `; merged by its own author (@${escapeMarkdownText(m.author, 60)})`;
+  else if (m.merged_by_author === null) s += "; who merged it is unknown";
   return s;
 }
 function environmentRow(e) {
   const name = escapeMarkdownText(e.name, 60);
-  if (e.status === "unknown")
-    return `| ${name} | Unknown${e.http_status !== null ? ` (HTTP ${e.http_status})` : ""} | Unknown | Unknown |`;
-  if (e.status === "not_configured")
-    return `| ${name} | None (not in GitHub's environment list) | None | Any branch |`;
+  if (e.status === "unknown") return `| ${name} | Unknown${e.http_status !== null ? ` (HTTP ${e.http_status})` : ""} | Unknown | Unknown |`;
+  if (e.status === "not_configured") return `| ${name} | None (not in GitHub's environment list) | None | Any branch |`;
   const reviewers = e.required_reviewers ? escapeMarkdownText(e.required_reviewers.reviewers.join(", ") || "configured", 200) + (e.required_reviewers.prevent_self_review === true ? " (self-review blocked)" : e.required_reviewers.prevent_self_review === false ? " (self-review allowed)" : "") : "None";
   const wait = e.wait_timer_minutes ? `${e.wait_timer_minutes} min` : "None";
   const policy = e.deployment_branch_policy ? e.deployment_branch_policy.protected_branches ? "Protected branches only" : e.deployment_branch_policy.custom_branch_policies ? "Selected branches and tags" : "Restricted (details not returned)" : "Any branch";
@@ -5046,8 +4919,7 @@ function environmentRow(e) {
   return `| ${name} | ${reviewers} | ${wait} | ${policy}${other} |`;
 }
 function remedyLines(title, r) {
-  if (!r)
-    return [];
+  if (!r) return [];
   return [
     `**${title}**`,
     "",
@@ -5075,11 +4947,8 @@ function renderChangeCheckStepSummary(report) {
   lines.push("");
   lines.push("### Needs attention");
   lines.push("");
-  if (report.attention.length)
-    for (const a of report.attention)
-      lines.push(`- ${escapeMarkdownProse(a)}`);
-  else
-    lines.push("- Nothing in what GitHub records. That is not proof the changes were authorized or safe.");
+  if (report.attention.length) for (const a of report.attention) lines.push(`- ${escapeMarkdownProse(a)}`);
+  else lines.push("- Nothing in what GitHub records. That is not proof the changes were authorized or safe.");
   lines.push("");
   if (report.merges.length) {
     lines.push("### Merges (newest first)");
@@ -5102,8 +4971,7 @@ function renderChangeCheckStepSummary(report) {
     lines.push("");
     lines.push("| Environment | Required reviewers | Wait timer | Deployment branches |");
     lines.push("|---|---|---|---|");
-    for (const e of report.environments)
-      lines.push(environmentRow(e));
+    for (const e of report.environments) lines.push(environmentRow(e));
     lines.push("");
   }
   if (report.remedies.merge || report.remedies.deploy) {
@@ -5114,8 +4982,7 @@ function renderChangeCheckStepSummary(report) {
   }
   lines.push("### What this can't see");
   lines.push("");
-  for (const c of report.cannot_see)
-    lines.push(`- ${c}`);
+  for (const c of report.cannot_see) lines.push(`- ${c}`);
   lines.push("");
   lines.push(`AtlaSent checks the exact change at deploy time: ${PRODUCTION_CHANGE_AUDIT_URL}`);
   return lines.join("\n") + "\n";
@@ -5179,6 +5046,9 @@ var ExecutionAdmissionError = class extends Error {
     this.verifyErrorCode = verifyErrorCode;
     this.name = "ExecutionAdmissionError";
   }
+  httpStatus;
+  outcomeUnknown;
+  verifyErrorCode;
 };
 function admissionOperationKey(permitToken) {
   return `gha-permit:${(0, import_crypto.createHash)("sha256").update(permitToken).digest("hex").slice(0, 40)}`;
@@ -5200,8 +5070,7 @@ function boundedDetail(text) {
     const code = parsed["error_code"] ?? parsed["error"];
     const message = parsed["message"] ?? parsed["reason"];
     const parts = [code, message].filter((v) => typeof v === "string" && v.trim());
-    if (parts.length)
-      return parts.join(": ").slice(0, 400);
+    if (parts.length) return parts.join(": ").slice(0, 400);
   } catch {
   }
   return text.trim().slice(0, 400);
@@ -5234,11 +5103,9 @@ async function admitExecution(args, deps = {}) {
   const locus = {};
   for (const key of import_enforce15.CLOUD_LOCUS_CONTEXT_KEYS) {
     const value = args.context?.[key];
-    if (value != null)
-      locus[key] = value;
+    if (value != null) locus[key] = value;
   }
-  if (Object.keys(locus).length > 0)
-    body["context"] = locus;
+  if (Object.keys(locus).length > 0) body["context"] = locus;
   let response;
   try {
     response = await fetchImpl(`${apiUrl}/v1-consequential-operations/consume-and-admit`, {
@@ -5316,8 +5183,7 @@ async function findDeploymentForJob(args, deps = {}) {
     );
     const pageJobs = jobs.jobs ?? [];
     allJobs.push(...pageJobs);
-    if (pageJobs.length < 100)
-      break;
+    if (pageJobs.length < 100) break;
   }
   const matching = allJobs.filter((j) => j.name === args.deployJobName && typeof j.id === "number");
   if (matching.length !== 1) {
@@ -5334,8 +5200,7 @@ async function findDeploymentForJob(args, deps = {}) {
   );
   const found = [];
   for (const d of Array.isArray(deployments) ? deployments : []) {
-    if (typeof d.id !== "number")
-      continue;
+    if (typeof d.id !== "number") continue;
     const statuses = await githubJson(fetchImpl, `${api}/deployments/${d.id}/statuses?per_page=100`, args.githubToken);
     if ((Array.isArray(statuses) ? statuses : []).some((s) => (s.log_url ?? s.target_url ?? "").includes(jobUrlFragment))) {
       found.push(String(d.id));
@@ -5407,12 +5272,10 @@ async function establishDeployEffect(args, deps = {}) {
   let last = { status: 0, json: null };
   for (let i = 0; i <= delays.length; i++) {
     last = await postRuntime(fetchImpl, args.apiUrl, args.apiKey, "establish-effect", body);
-    if (last.status === 200)
-      break;
+    if (last.status === 200) break;
     const ee2 = last.json?.["effect_establishment"];
     const reason = typeof ee2?.["reason"] === "string" ? ee2["reason"] : "";
-    if (!RETRYABLE_REASON.test(reason) || i === delays.length)
-      break;
+    if (!RETRYABLE_REASON.test(reason) || i === delays.length) break;
     await sleep(delays[i]);
   }
   const state = typeof last.json?.["state"] === "string" ? last.json["state"] : "";
@@ -5476,8 +5339,7 @@ function maskValue(value) {
 }
 async function postCommitStatus(args) {
   const token = process.env["GITHUB_TOKEN"];
-  if (!token || !args.sha || !args.repository)
-    return;
+  if (!token || !args.sha || !args.repository) return;
   const apiBase = process.env["GITHUB_API_URL"] ?? "https://api.github.com";
   const url = `${apiBase}/repos/${args.repository}/statuses/${args.sha}`;
   const body = {
@@ -5486,8 +5348,7 @@ async function postCommitStatus(args) {
     // GitHub caps at 140 chars
     context: args.context ?? "AtlaSent Policy Gate"
   };
-  if (args.targetUrl)
-    body.target_url = args.targetUrl;
+  if (args.targetUrl) body.target_url = args.targetUrl;
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -5666,8 +5527,7 @@ function buildGateDenyComment(opts) {
 }
 async function postPRComment(args) {
   const token = process.env["GITHUB_TOKEN"];
-  if (!token || !args.repository || !args.prNumber)
-    return;
+  if (!token || !args.repository || !args.prNumber) return;
   const apiBase = process.env["GITHUB_API_URL"] ?? "https://api.github.com";
   const url = `${apiBase}/repos/${args.repository}/issues/${args.prNumber}/comments`;
   try {
@@ -5707,12 +5567,9 @@ function getGitHubContext() {
   };
 }
 function resolveEnvironment(explicit, ref, apiKey) {
-  if (explicit)
-    return explicit;
-  if (apiKey.startsWith("ask_test_"))
-    return "test";
-  if (apiKey.startsWith("ask_live_"))
-    return "live";
+  if (explicit) return explicit;
+  if (apiKey.startsWith("ask_test_")) return "test";
+  if (apiKey.startsWith("ask_live_")) return "live";
   const branch = ref.replace("refs/heads/", "");
   return branch === "main" || branch === "master" ? "live" : "test";
 }
@@ -5739,8 +5596,7 @@ async function resolveProtectedActor(args) {
       workloadIdentity
     };
   } catch (error) {
-    if (isMandatory)
-      throw error;
+    if (isMandatory) throw error;
     warning(
       `AtlaSent gate: could not obtain a verified workload actor for "${args.actionType}" \u2014 falling back to the caller-supplied actor "${triggeringActorId}": ${error instanceof Error ? error.message : String(error)}`
     );
@@ -5748,10 +5604,8 @@ async function resolveProtectedActor(args) {
   }
 }
 function setDecisionOutputs(d) {
-  if (d.permitToken)
-    maskValue(d.permitToken);
-  if (d.proofHash)
-    maskValue(d.proofHash);
+  if (d.permitToken) maskValue(d.permitToken);
+  if (d.proofHash) maskValue(d.proofHash);
   setOutput("decision", d.decision);
   setOutput("permit-token", d.permitToken ?? "");
   setOutput("evaluation-id", d.evaluationId ?? "");
@@ -5774,8 +5628,7 @@ function appendToStepSummary(content) {
 }
 function emitFinancialGovernanceAdvisory(actionType, actor, orgId) {
   const governanceMode = getInput("financial-governance");
-  if (governanceMode !== "advisory")
-    return;
+  if (governanceMode !== "advisory") return;
   const rawValue = getInput("financial-action-value");
   const currency = getInput("financial-action-currency") || "USD";
   const actionValue = rawValue ? parseFloat(rawValue) : null;
@@ -5853,8 +5706,7 @@ async function runVerifyPermitStep(apiKey, apiUrl) {
   if (rawContext) {
     try {
       const parsed = JSON.parse(rawContext);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-        throw new Error("not an object");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
       boundaryContext = parsed;
     } catch {
       setOutput("decision", "deny");
@@ -6070,8 +5922,7 @@ async function runAdmitOperationStep(apiKey, apiUrl) {
   if (rawContext) {
     try {
       const parsed = JSON.parse(rawContext);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-        throw new Error("not an object");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
       admitContext = parsed;
     } catch {
       fail("INVALID_CONTEXT", "the 'context' input is not a JSON object.");
@@ -6253,13 +6104,11 @@ async function runChangeCheckStep() {
   try {
     count = parseChangeCheckCount(getInput("change-check-count"));
   } catch (err) {
-    if (err instanceof ChangeCheckInputError)
-      setFailed(`AtlaSent Change Check: ${err.message}`);
+    if (err instanceof ChangeCheckInputError) setFailed(`AtlaSent Change Check: ${err.message}`);
     throw err;
   }
   const tokenInput = getInput("change-check-token");
-  if (tokenInput)
-    maskValue(tokenInput);
+  if (tokenInput) maskValue(tokenInput);
   const token = tokenInput || process.env["GITHUB_TOKEN"] || "";
   info(`AtlaSent Change Check: reading the last ${count} merge(s) in ${gh.repository || "(repository unknown)"}`);
   const report = await runChangeCheck({
@@ -6274,8 +6123,7 @@ async function runChangeCheckStep() {
   setOutput("change-check-summary", report.summary);
   appendToStepSummary(renderChangeCheckStepSummary(report));
   info(`Change Check: ${report.summary}`);
-  for (const a of report.attention)
-    info(`Change Check needs attention: ${a}`);
+  for (const a of report.attention) info(`Change Check needs attention: ${a}`);
   info("AtlaSent Change Check complete. Advisory only: this step never fails the run on findings.");
 }
 async function runGovernanceAgentsStep(apiKey, apiUrl) {
@@ -6658,10 +6506,8 @@ async function runReleaseModeStep() {
   );
   if (failOnVerify && (!runtimeSummary.ok || !deploySummary.ok)) {
     const failed = [];
-    if (!runtimeSummary.ok)
-      failed.push(`runtime=${result.runtime.status}`);
-    if (!deploySummary.ok)
-      failed.push(`deploy=${result.deploy.status}`);
+    if (!runtimeSummary.ok) failed.push(`runtime=${result.runtime.status}`);
+    if (!deploySummary.ok) failed.push(`deploy=${result.deploy.status}`);
     setFailed(
       `AtlaSent release: verification failed (${failed.join(", ")}). Promotion should not proceed.`
     );
@@ -7701,8 +7547,7 @@ async function run() {
   info(`  Permit token: (set as 'permit-token' output, masked in logs)`);
   info(`  Proof hash:   (set as 'proof-hash' output, masked in logs)`);
   info(`  Evaluation:   ${d.evaluationId ?? ""}`);
-  if (d.riskScore !== void 0)
-    info(`  Risk score:   ${d.riskScore}`);
+  if (d.riskScore !== void 0) info(`  Risk score:   ${d.riskScore}`);
   info(`  Verify:       ${verifyOutcome ?? "verified"}`);
   let evidenceReceiptId;
   try {

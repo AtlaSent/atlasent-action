@@ -6,7 +6,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -32,10 +36,8 @@ var require_concat_map = __commonJS({
       var res = [];
       for (var i = 0; i < xs.length; i++) {
         var x = fn(xs[i], i);
-        if (isArray(x))
-          res.push.apply(res, x);
-        else
-          res.push(x);
+        if (isArray(x)) res.push.apply(res, x);
+        else res.push(x);
       }
       return res;
     };
@@ -51,10 +53,8 @@ var require_balanced_match = __commonJS({
     "use strict";
     module2.exports = balanced;
     function balanced(a, b, str2) {
-      if (a instanceof RegExp)
-        a = maybeMatch(a, str2);
-      if (b instanceof RegExp)
-        b = maybeMatch(b, str2);
+      if (a instanceof RegExp) a = maybeMatch(a, str2);
+      if (b instanceof RegExp) b = maybeMatch(b, str2);
       var r = range(a, b, str2);
       return r && {
         start: r[0],
@@ -224,8 +224,7 @@ var require_brace_expansion = __commonJS({
       return value == null || isNaN(value) ? fallback : value;
     }
     function expandTop(str2, options) {
-      if (!str2)
-        return [];
+      if (!str2) return [];
       options = options || {};
       var max = bound(options.max, EXPANSION_MAX);
       var maxLength = bound(options.maxLength, EXPANSION_MAX_LENGTH);
@@ -262,26 +261,22 @@ var require_brace_expansion = __commonJS({
       var out = [];
       var length = 0;
       var nonEmpty;
-      outer:
-        for (var a = 0; a < acc.length; a++) {
-          var prefix = acc[a] + pre;
-          var vs = values;
-          if (dropEmpties && prefix.length === base2[a]) {
-            if (!nonEmpty)
-              nonEmpty = values.filter(Boolean);
-            vs = nonEmpty;
-          }
-          for (var v = 0; v < vs.length; v++) {
-            if (out.length >= max)
-              break outer;
-            var expansion = prefix + vs[v];
-            if (length + expansion.length > maxLength)
-              break outer;
-            out.push(expansion);
-            outBase.push(base2[a]);
-            length += expansion.length;
-          }
+      outer: for (var a = 0; a < acc.length; a++) {
+        var prefix = acc[a] + pre;
+        var vs = values;
+        if (dropEmpties && prefix.length === base2[a]) {
+          if (!nonEmpty) nonEmpty = values.filter(Boolean);
+          vs = nonEmpty;
         }
+        for (var v = 0; v < vs.length; v++) {
+          if (out.length >= max) break outer;
+          var expansion = prefix + vs[v];
+          if (length + expansion.length > maxLength) break outer;
+          out.push(expansion);
+          outBase.push(base2[a]);
+          length += expansion.length;
+        }
+      }
       budget.remaining -= out.length;
       return out;
     }
@@ -329,8 +324,7 @@ var require_brace_expansion = __commonJS({
             }
           }
         }
-        if (length + c.length > maxLength)
-          break;
+        if (length + c.length > maxLength) break;
         N.push(c);
         length += c.length;
       }
@@ -468,8 +462,7 @@ var require_brace_expansion = __commonJS({
               }
               acc = single;
               accBase = nextBase;
-              if (!m.post.length)
-                break;
+              if (!m.post.length) break;
               str2 = m.post;
               masked = masked.slice(m.end + 1);
               continue;
@@ -483,32 +476,30 @@ var require_brace_expansion = __commonJS({
           }
           values = [];
           var valuesLength = 0;
-          outer:
-            for (var j = 0; j < n.length; j++) {
-              var expanded = expand(
-                n[j],
-                max,
-                maxLength,
-                maxDepth,
-                depth + 1,
-                maxRewrites,
-                budget,
-                false
-              );
-              if (budget.remaining < 0) {
-                return literal();
-              }
-              for (var k = 0; k < expanded.length; k++) {
-                var v = expanded[k];
-                if (dropsEmpties && !v)
-                  continue;
-                if (values.length >= max || valuesLength + v.length > maxLength) {
-                  break outer;
-                }
-                values.push(v);
-                valuesLength += v.length;
-              }
+          outer: for (var j = 0; j < n.length; j++) {
+            var expanded = expand(
+              n[j],
+              max,
+              maxLength,
+              maxDepth,
+              depth + 1,
+              maxRewrites,
+              budget,
+              false
+            );
+            if (budget.remaining < 0) {
+              return literal();
             }
+            for (var k = 0; k < expanded.length; k++) {
+              var v = expanded[k];
+              if (dropsEmpties && !v) continue;
+              if (values.length >= max || valuesLength + v.length > maxLength) {
+                break outer;
+              }
+              values.push(v);
+              valuesLength += v.length;
+            }
+          }
         }
         nextBase = [];
         var next = combine(
@@ -527,8 +518,7 @@ var require_brace_expansion = __commonJS({
         }
         acc = next;
         accBase = nextBase;
-        if (!m.post.length)
-          break;
+        if (!m.post.length) break;
         str2 = m.post;
         masked = masked.slice(m.end + 1);
       }
@@ -542,12 +532,12 @@ var require_minimatch = __commonJS({
   "../../node_modules/minimatch/minimatch.js"(exports2, module2) {
     module2.exports = minimatch;
     minimatch.Minimatch = Minimatch;
-    var path = function() {
+    var path = (function() {
       try {
         return require("path");
       } catch (e) {
       }
-    }() || {
+    })() || {
       sep: "/"
     };
     minimatch.sep = path.sep;
@@ -626,8 +616,7 @@ var require_minimatch = __commonJS({
     };
     function minimatch(p, pattern, options) {
       assertValidPattern(pattern);
-      if (!options)
-        options = {};
+      if (!options) options = {};
       if (!options.nocomment && pattern.charAt(0) === "#") {
         return false;
       }
@@ -638,8 +627,7 @@ var require_minimatch = __commonJS({
         return new Minimatch(pattern, options);
       }
       assertValidPattern(pattern);
-      if (!options)
-        options = {};
+      if (!options) options = {};
       pattern = pattern.trim();
       if (!options.allowWindowsEscape && path.sep !== "/") {
         pattern = pattern.split(path.sep).join("/");
@@ -671,10 +659,9 @@ var require_minimatch = __commonJS({
       }
       this.parseNegate();
       var set = this.globSet = this.braceExpand();
-      if (options.debug)
-        this.debug = function debug2() {
-          console.error.apply(console, arguments);
-        };
+      if (options.debug) this.debug = function debug2() {
+        console.error.apply(console, arguments);
+      };
       this.debug(this.pattern, set);
       set = this.globParts = set.map(function(s) {
         return s.split(slashSplit);
@@ -696,14 +683,12 @@ var require_minimatch = __commonJS({
       var negate = false;
       var options = this.options;
       var negateOffset = 0;
-      if (options.nonegate)
-        return;
+      if (options.nonegate) return;
       for (var i = 0, l = pattern.length; i < l && pattern.charAt(i) === "!"; i++) {
         negate = !negate;
         negateOffset++;
       }
-      if (negateOffset)
-        this.pattern = pattern.substr(negateOffset);
+      if (negateOffset) this.pattern = pattern.substr(negateOffset);
       this.negate = negate;
     }
     minimatch.braceExpand = function(pattern, options) {
@@ -745,8 +730,7 @@ var require_minimatch = __commonJS({
         else
           pattern = "*";
       }
-      if (pattern === "")
-        return "";
+      if (pattern === "") return "";
       var re = "";
       var hasMagic = !!options.nocase;
       var escaping = false;
@@ -785,6 +769,7 @@ var require_minimatch = __commonJS({
           continue;
         }
         switch (c) {
+          /* istanbul ignore next */
           case "/": {
             return false;
           }
@@ -792,6 +777,8 @@ var require_minimatch = __commonJS({
             clearStateChar();
             escaping = true;
             continue;
+          // the various stateChar values
+          // for the "extglob" stuff.
           case "?":
           case "*":
           case "+":
@@ -800,18 +787,15 @@ var require_minimatch = __commonJS({
             this.debug("%s	%s %s %j <-- stateChar", pattern, i, re, c);
             if (inClass) {
               this.debug("  in class");
-              if (c === "!" && i === classStart + 1)
-                c = "^";
+              if (c === "!" && i === classStart + 1) c = "^";
               re += c;
               continue;
             }
-            if (c === "*" && stateChar === "*")
-              continue;
+            if (c === "*" && stateChar === "*") continue;
             self2.debug("call clearStateChar %j", stateChar);
             clearStateChar();
             stateChar = c;
-            if (options.noext)
-              clearStateChar();
+            if (options.noext) clearStateChar();
             continue;
           case "(":
             if (inClass) {
@@ -856,6 +840,7 @@ var require_minimatch = __commonJS({
             clearStateChar();
             re += "|";
             continue;
+          // these are mostly the same in regexp and glob
           case "[":
             clearStateChar();
             if (inClass) {
@@ -975,8 +960,7 @@ var require_minimatch = __commonJS({
     };
     Minimatch.prototype.makeRe = makeRe;
     function makeRe() {
-      if (this.regexp || this.regexp === false)
-        return this.regexp;
+      if (this.regexp || this.regexp === false) return this.regexp;
       var set = this.set;
       if (!set.length) {
         this.regexp = false;
@@ -991,8 +975,7 @@ var require_minimatch = __commonJS({
         }).join("\\/");
       }).join("|");
       re = "^(?:" + re + ")$";
-      if (this.negate)
-        re = "^(?!" + re + ").*$";
+      if (this.negate) re = "^(?!" + re + ").*$";
       try {
         this.regexp = new RegExp(re, flags);
       } catch (ex) {
@@ -1012,15 +995,11 @@ var require_minimatch = __commonJS({
       return list;
     };
     Minimatch.prototype.match = function match(f, partial) {
-      if (typeof partial === "undefined")
-        partial = this.partial;
+      if (typeof partial === "undefined") partial = this.partial;
       this.debug("match", f, this.pattern);
-      if (this.comment)
-        return false;
-      if (this.empty)
-        return f === "";
-      if (f === "/" && partial)
-        return true;
+      if (this.comment) return false;
+      if (this.empty) return f === "";
+      if (f === "/" && partial) return true;
       var options = this.options;
       if (path.sep !== "/") {
         f = f.split(path.sep).join("/");
@@ -1033,8 +1012,7 @@ var require_minimatch = __commonJS({
       var i;
       for (i = f.length - 1; i >= 0; i--) {
         filename = f[i];
-        if (filename)
-          break;
+        if (filename) break;
       }
       for (i = 0; i < set.length; i++) {
         var pattern = set[i];
@@ -1044,13 +1022,11 @@ var require_minimatch = __commonJS({
         }
         var hit = this.matchOne(file, pattern, partial);
         if (hit) {
-          if (options.flipNegate)
-            return true;
+          if (options.flipNegate) return true;
           return !this.negate;
         }
       }
-      if (options.flipNegate)
-        return false;
+      if (options.flipNegate) return false;
       return this.negate;
     };
     Minimatch.prototype.matchOne = function(file, pattern, partial) {
@@ -1087,8 +1063,7 @@ var require_minimatch = __commonJS({
       }
       var fileTailMatch = 0;
       if (tail.length) {
-        if (tail.length + fileIndex > file.length)
-          return false;
+        if (tail.length + fileIndex > file.length) return false;
         var tailStart = file.length - tail.length;
         if (this._matchOne(file, tail, partial, tailStart, 0)) {
           fileTailMatch = tail.length;
@@ -1195,8 +1170,7 @@ var require_minimatch = __commonJS({
         var p = pattern[pi];
         var f = file[fi];
         this.debug(pattern, p, f);
-        if (p === false || p === GLOBSTAR)
-          return false;
+        if (p === false || p === GLOBSTAR) return false;
         var hit;
         if (typeof p === "string") {
           hit = f === p;
@@ -1205,8 +1179,7 @@ var require_minimatch = __commonJS({
           hit = f.match(p);
           this.debug("pattern match", p, f, hit);
         }
-        if (!hit)
-          return false;
+        if (!hit) return false;
       }
       if (fi === fl && pi === pl) {
         return true;
@@ -1235,7 +1208,7 @@ var require_taskcommand = __commonJS({
     var CMD_PREFIX = "##vso[";
     var TaskCommand = (
       /** @class */
-      function() {
+      (function() {
         function TaskCommand2(command, properties, message) {
           if (!command) {
             command = "missing.command";
@@ -1263,7 +1236,7 @@ var require_taskcommand = __commonJS({
           return cmdStr;
         };
         return TaskCommand2;
-      }()
+      })()
     );
     exports2.TaskCommand = TaskCommand;
     function commandFromString(commandLine) {
@@ -1328,7 +1301,7 @@ var require_vault = __commonJS({
     var unencryptedEncoding = "utf8";
     var Vault = (
       /** @class */
-      function() {
+      (function() {
         function Vault2(keyPath) {
           this._keyFile = path.join(keyPath, ".taskkey");
           this._store = {};
@@ -1379,7 +1352,7 @@ var require_vault = __commonJS({
           fs.writeFileSync(this._keyFile, crypto.randomUUID(), { encoding: "utf8" });
         };
         return Vault2;
-      }()
+      })()
     );
     exports2.Vault = Vault;
   }
@@ -1680,6 +1653,8 @@ var require_semver = __commonJS({
           this.inc("patch", identifier);
           this.inc("pre", identifier);
           break;
+        // If the input is a non-prerelease version, this acts the same as
+        // prepatch.
         case "prerelease":
           if (this.prerelease.length === 0) {
             this.inc("patch", identifier);
@@ -1707,6 +1682,8 @@ var require_semver = __commonJS({
           }
           this.prerelease = [];
           break;
+        // This probably shouldn't be used publicly.
+        // 1.0.0 "pre" would become 1.0.0-0 which is the wrong direction.
         case "pre":
           if (this.prerelease.length === 0) {
             this.prerelease = [0];
@@ -2518,6 +2495,7 @@ var require_semver = __commonJS({
                 compver.prerelease.push(0);
               }
               compver.raw = compver.format();
+            /* fallthrough */
             case "":
             case ">=":
               if (!minver || gt(minver, compver)) {
@@ -2527,6 +2505,7 @@ var require_semver = __commonJS({
             case "<":
             case "<=":
               break;
+            /* istanbul ignore next */
             default:
               throw new Error("Unexpected operation: " + comparator.operator);
           }
@@ -3814,7 +3793,7 @@ var require_q = __commonJS({
       var qFileName;
       var noop = function() {
       };
-      var nextTick = function() {
+      var nextTick = (function() {
         var head = { task: void 0, next: null };
         var tail = head;
         var flushing = false;
@@ -3914,7 +3893,7 @@ var require_q = __commonJS({
           }
         };
         return nextTick;
-      }();
+      })();
       var call = Function.call;
       function uncurryThis(f) {
         return function() {
@@ -5001,14 +4980,12 @@ var require_q = __commonJS({
 var require_toolrunner = __commonJS({
   "../../node_modules/azure-pipelines-task-lib/toolrunner.js"(exports2) {
     "use strict";
-    var __extends = exports2 && exports2.__extends || /* @__PURE__ */ function() {
+    var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
           d2.__proto__ = b2;
         } || function(d2, b2) {
-          for (var p in b2)
-            if (Object.prototype.hasOwnProperty.call(b2, p))
-              d2[p] = b2[p];
+          for (var p in b2) if (Object.prototype.hasOwnProperty.call(b2, p)) d2[p] = b2[p];
         };
         return extendStatics(d, b);
       };
@@ -5021,7 +4998,7 @@ var require_toolrunner = __commonJS({
         }
         d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
       };
-    }();
+    })();
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ToolRunner = void 0;
     var Q = require_q();
@@ -5032,7 +5009,7 @@ var require_toolrunner = __commonJS({
     var fs = require("fs");
     var ToolRunner = (
       /** @class */
-      function(_super) {
+      (function(_super) {
         __extends(ToolRunner2, _super);
         function ToolRunner2(toolPath) {
           var _this = _super.call(this) || this;
@@ -5953,12 +5930,12 @@ var require_toolrunner = __commonJS({
           }
         };
         return ToolRunner2;
-      }(events.EventEmitter)
+      })(events.EventEmitter)
     );
     exports2.ToolRunner = ToolRunner;
     var ExecState = (
       /** @class */
-      function(_super) {
+      (function(_super) {
         __extends(ExecState2, _super);
         function ExecState2(options, toolPath) {
           var _this = _super.call(this) || this;
@@ -6021,7 +5998,7 @@ var require_toolrunner = __commonJS({
           state._setResult();
         };
         return ExecState2;
-      }(events.EventEmitter)
+      })(events.EventEmitter)
     );
   }
 });
@@ -6031,14 +6008,12 @@ var require_task = __commonJS({
   "../../node_modules/azure-pipelines-task-lib/task.js"(exports2) {
     "use strict";
     var __spreadArray = exports2 && exports2.__spreadArray || function(to, from, pack) {
-      if (pack || arguments.length === 2)
-        for (var i = 0, l = from.length, ar; i < l; i++) {
-          if (ar || !(i in from)) {
-            if (!ar)
-              ar = Array.prototype.slice.call(from, 0, i);
-            ar[i] = from[i];
-          }
+      if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+          if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+          ar[i] = from[i];
         }
+      }
       return to.concat(ar || Array.prototype.slice.call(from));
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -6960,13 +6935,13 @@ var require_task = __commonJS({
     exports2.find = find;
     var _FindItem = (
       /** @class */
-      /* @__PURE__ */ function() {
+      /* @__PURE__ */ (function() {
         function _FindItem2(path2, level) {
           this.path = path2;
           this.level = level;
         }
         return _FindItem2;
-      }()
+      })()
     );
     function _debugFindOptions(options) {
       (0, exports2.debug)("findOptions.allowBrokenSymbolicLinks: '".concat(options.allowBrokenSymbolicLinks, "'"));
@@ -7522,7 +7497,7 @@ var require_task = __commonJS({
     exports2.getHttpCertConfiguration = getHttpCertConfiguration;
     var TestPublisher = (
       /** @class */
-      function() {
+      (function() {
         function TestPublisher2(testRunner) {
           this.testRunner = testRunner;
         }
@@ -7552,12 +7527,12 @@ var require_task = __commonJS({
           (0, exports2.command)("results.publish", properties, "");
         };
         return TestPublisher2;
-      }()
+      })()
     );
     exports2.TestPublisher = TestPublisher;
     var CodeCoveragePublisher = (
       /** @class */
-      function() {
+      (function() {
         function CodeCoveragePublisher2() {
         }
         CodeCoveragePublisher2.prototype.publish = function(codeCoverageTool, summaryFileLocation, reportDirectory, additionalCodeCoverageFiles) {
@@ -7577,12 +7552,12 @@ var require_task = __commonJS({
           (0, exports2.command)("codecoverage.publish", properties, "");
         };
         return CodeCoveragePublisher2;
-      }()
+      })()
     );
     exports2.CodeCoveragePublisher = CodeCoveragePublisher;
     var CodeCoverageEnabler = (
       /** @class */
-      function() {
+      (function() {
         function CodeCoverageEnabler2(buildTool, ccTool) {
           this.buildTool = buildTool;
           this.ccTool = ccTool;
@@ -7593,7 +7568,7 @@ var require_task = __commonJS({
           (0, exports2.command)("codecoverage.enable", buildProps, "");
         };
         return CodeCoverageEnabler2;
-      }()
+      })()
     );
     exports2.CodeCoverageEnabler = CodeCoverageEnabler;
     function uploadFile(path2) {
@@ -8323,6 +8298,9 @@ var AzureOperationError = class extends Error {
     this.code = code;
     this.name = "AzureOperationError";
   }
+  httpStatus;
+  outcomeUnknown;
+  code;
 };
 function base(apiUrl) {
   return (apiUrl ?? DEFAULT_API_URL).replace(/\/+$/, "");
@@ -8351,8 +8329,7 @@ function boundedDetail(json, text) {
     const parts = [json["error_code"] ?? json["error"], json["message"] ?? json["reason"]].filter(
       (v) => typeof v === "string" && v.trim()
     );
-    if (parts.length)
-      return parts.join(": ").replace(/\s+/g, " ").slice(0, 400);
+    if (parts.length) return parts.join(": ").replace(/\s+/g, " ").slice(0, 400);
   }
   return text.replace(/\s+/g, " ").trim().slice(0, 400);
 }
@@ -8363,8 +8340,7 @@ function admissionOperationKey(permitToken) {
   return `ado-permit:${(0, import_crypto.createHash)("sha256").update(permitToken).digest("hex").slice(0, 40)}`;
 }
 function deploymentResourceId(locus) {
-  if (!locus.deployment_name)
-    throw new Error("locus has no deployment_name");
+  if (!locus.deployment_name) throw new Error("locus has no deployment_name");
   return `/subscriptions/${locus.subscription_id.toLowerCase()}/resourcegroups/${locus.resource_group.toLowerCase()}/providers/microsoft.resources/deployments/${locus.deployment_name.toLowerCase()}`;
 }
 async function admitAzureOperation(args, deps = {}) {
@@ -8444,10 +8420,8 @@ async function admitAzureOperation(args, deps = {}) {
 }
 function normalizeDeploymentOutcome(raw) {
   const v = (raw ?? "").trim().toLowerCase();
-  if (v === "succeeded" || v === "success" || v === "succeededwithissues")
-    return "succeeded";
-  if (v === "failed" || v === "failure")
-    return "failed";
+  if (v === "succeeded" || v === "success" || v === "succeededwithissues") return "succeeded";
+  if (v === "failed" || v === "failure") return "failed";
   return "unknown";
 }
 async function recordNonSuccess(args, deps = {}) {
@@ -8473,13 +8447,11 @@ async function recordNonSuccess(args, deps = {}) {
 }
 function readObservation(json) {
   const o = json?.["observation"];
-  if (!o || typeof o !== "object" || Array.isArray(o))
-    return null;
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
   const r = o;
   const id = str(r["id"]);
   const outcome = str(r["outcome"]);
-  if (!id || !UUID_RE.test(id) || !outcome)
-    return null;
+  if (!id || !UUID_RE.test(id) || !outcome) return null;
   return {
     id,
     outcome,
@@ -8530,8 +8502,7 @@ async function recordAzureEffect(args, deps = {}) {
     if (!obs) {
       throw new AzureOperationError("v1-azure-effect-verify returned no usable observation", res.status, false, "EFFECT_VERIFY_MALFORMED");
     }
-    if (obs.outcome === "mismatch")
-      return obs;
+    if (obs.outcome === "mismatch") return obs;
     if (obs.outcome === "verified") {
       if (!obs.operationBound) {
         throw new AzureOperationError(
@@ -8626,8 +8597,7 @@ function resolveAzureLocus(subscriptionRaw, resourceGroupRaw, context, deploymen
   } else if (!sub || !rg) {
     throw new GateInputError("azureSubscriptionId and azureResourceGroup must be given together");
   }
-  if (!GUID_RE.test(sub))
-    throw new GateInputError("azureSubscriptionId must be a subscription GUID");
+  if (!GUID_RE.test(sub)) throw new GateInputError("azureSubscriptionId must be a subscription GUID");
   if (!RESOURCE_GROUP_RE.test(rg) || rg.endsWith(".")) {
     throw new GateInputError("azureResourceGroup is not a valid Azure resource group name");
   }
@@ -8657,8 +8627,7 @@ function runContext(run) {
   const out = {};
   for (const [k, v] of Object.entries(run ?? {})) {
     const t = (v ?? "").trim();
-    if (t)
-      out[k] = t;
+    if (t) out[k] = t;
   }
   return out;
 }
@@ -8666,12 +8635,9 @@ var GateInputError = class extends Error {
 };
 function resolveEnvironment(explicit, apiKey, sourceBranch) {
   const trimmed = (explicit ?? "").trim();
-  if (trimmed)
-    return trimmed;
-  if (apiKey.startsWith("ask_test_"))
-    return "test";
-  if (apiKey.startsWith("ask_live_"))
-    return "live";
+  if (trimmed) return trimmed;
+  if (apiKey.startsWith("ask_test_")) return "test";
+  if (apiKey.startsWith("ask_live_")) return "live";
   const branch = (sourceBranch ?? "").replace(/^refs\/heads\//, "");
   return branch === "main" || branch === "master" ? "live" : "test";
 }
@@ -8708,8 +8674,7 @@ function parseInputs(env) {
     context,
     env.azureDeploymentNameRaw
   );
-  if (azure)
-    context = { ...context, azure };
+  if (azure) context = { ...context, azure };
   const run = runContext(env.run);
   if (Object.keys(run).length > 0 && context["azure_devops"] === void 0) {
     context = { ...context, azure_devops: run };
@@ -8835,10 +8800,8 @@ function decisionOutputs(d, waitedForApproval) {
   };
 }
 function describeError(err) {
-  if (err instanceof import_enforce2.EnforceError)
-    return err.message;
-  if (err instanceof Error)
-    return err.message;
+  if (err instanceof import_enforce2.EnforceError) return err.message;
+  if (err instanceof Error) return err.message;
   return String(err);
 }
 async function runGate(inputs, log) {
@@ -8869,10 +8832,8 @@ async function runGate(inputs, log) {
       outputs: emptyOutputs()
     };
   }
-  if (!inputs.verifyPermitOnly && inputs.mode === "admit-operation")
-    return runAdmitOperation(inputs, log);
-  if (!inputs.verifyPermitOnly && inputs.mode === "establish-effect")
-    return runEstablishEffect(inputs, log);
+  if (!inputs.verifyPermitOnly && inputs.mode === "admit-operation") return runAdmitOperation(inputs, log);
+  if (!inputs.verifyPermitOnly && inputs.mode === "establish-effect") return runEstablishEffect(inputs, log);
   if (inputs.verifyPermitOnly) {
     const permitToken = inputs.permitToken;
     log.info(
