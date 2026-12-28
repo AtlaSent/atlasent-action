@@ -1,0 +1,24 @@
+name: AtlaSent deploy gate
+description: "Asks AtlaSent before a deploy. The job fails unless a permit is issued and verified. A production deploy waits for a person's approval in AtlaSent, for up to wait-seconds. Given `id-token: write` permission, it also sends GitHub's identity token for this workflow, which a production environment, or one with an enrolled workflow, requires."
+inputs:
+  url: { description: AtlaSent's gateway, required: true }
+  key: { description: An API key for this repository, required: true }
+  environment: { description: Where this deploys, default: production }
+  plan-sha256: { description: SHA-256 of the reviewed deployment plan when the job applies a saved plan, required: false }
+  wait-seconds: { description: How long to wait for an approval, default: "1800" }
+outputs:
+  permit-id: { description: The verified permit's ID, which is safe to log, value: "${{ steps.gate.outputs.permit-id }}" }
+  plan-sha256: { description: "The approved plan's digest. Check the plan against it just before deploying", value: "${{ steps.gate.outputs.plan-sha256 }}" }
+  decision-id: { description: "The decision the permit was issued for, to find it in AtlaSent's Request log and evidence", value: "${{ steps.gate.outputs.decision-id }}" }
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/gate.mjs"
+      env:
+        ATLASENT_URL: ${{ inputs.url }}
+        ATLASENT_KEY: ${{ inputs.key }}
+        ATLASENT_ENVIRONMENT: ${{ inputs.environment }}
+        ATLASENT_PLAN_SHA256: ${{ inputs.plan-sha256 }}
+        ATLASENT_WAIT_SECONDS: ${{ inputs.wait-seconds }}

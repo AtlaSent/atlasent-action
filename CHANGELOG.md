@@ -4,6 +4,15 @@ All notable changes to `atlasent-action` are documented here.
 
 ## [Unreleased]
 
+### Added: draft deploy gate for AtlaSent's next platform (`deploy-gate/`)
+
+A second, much smaller Action in its own folder, for review. It asks for a
+decision, waits for approval, uses the permit once, and fails the job on
+anything else. It has no dependencies and no build step. **It isn't ready to
+use:** the service it calls isn't open to customers yet. The Action at the
+root, its `dist/` and the `v1` tag are unchanged. See
+[`deploy-gate/README.md`](deploy-gate/README.md).
+
 ### Added: Change Check for private repositories (`change-check` mode)
 
 `change-check: "true"` runs AtlaSent's free Change Check on the repository the
