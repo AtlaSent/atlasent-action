@@ -29,7 +29,7 @@ protected step may run
 
 ## Get started in three steps
 
-1. **Create a free account** at [console.atlasent.io](https://console.atlasent.io/auth/sign-up?utm_source=action&utm_medium=readme).
+1. [Request hosted workspace access](https://www.atlasent.io/contact?utm_source=action&utm_medium=readme).
 2. **Create an API key** in the console under [API keys](https://console.atlasent.io/api-keys)
    with `evaluate:write` and `verify:execute`. For `production.deploy`, also add
    `idp_broker:mint` (an org admin grants it). Save the key as the repository
